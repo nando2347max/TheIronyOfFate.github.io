@@ -21,12 +21,12 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
   const phone = matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 600;
   // ───────────────────────── light & look: cold moonlit night, warm practicals ─────────────────────────
   lighting.setTime('night');
-  lighting.setEnvironment({ sky: false, sun: false, fog: false, background: new T.Color('#050c15'), exposure: 1.05 });
+  lighting.setEnvironment({ sky: false, sun: false, fog: false, background: new T.Color('#010307'), exposure: 1.1 });
   lighting.setGrade?.('film');
   lighting.setLens?.({ vignette: true, bloom: 1, grain: !phone });
-  scene.fog = new T.FogExp2('#0b1724', 0.0085);
-  scene.add(new T.HemisphereLight('#9cc4ff', '#2a2230', 1.15));
-  const moon = new T.DirectionalLight('#9ebcf2', 1.35); moon.position.set(-28, 30, -12); scene.add(moon);
+  scene.fog = new T.FogExp2('#02060c', 0.006);
+  scene.add(new T.HemisphereLight('#6f8fc4', '#120e14', 0.22));
+  const moon = new T.DirectionalLight('#9ebcf2', 0.28); moon.position.set(-28, 30, -12); scene.add(moon);
   camera.fov = 52; camera.updateProjectionMatrix();
 
   const mk = (g, mat, x, y, z, parent = scene) => { const m = new T.Mesh(g, mat); m.position.set(x, y, z); parent.add(m); return m; };
@@ -34,19 +34,19 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
   // ───────────────────────── the ice: user texture + planar reflection ─────────────────────────
   const iceMap = new T.TextureLoader().load(assetUrl('textures/ice.jpg'));
   iceMap.colorSpace = T.SRGBColorSpace; iceMap.wrapS = iceMap.wrapT = T.RepeatWrapping; iceMap.anisotropy = 8;
-  const iceUV = uv().mul(vec2(40, 40));
+  const iceUV = uv().mul(vec2(93, 93));
   const iceSample = tsTexture(iceMap, iceUV);
   const floor = new T.MeshStandardNodeMaterial({ roughness: 0.22, metalness: 0.08 });
-  floor.colorNode = iceSample.rgb.mul(vec3(0.72, 0.8, 0.92));
+  floor.colorNode = iceSample.rgb.mul(vec3(0.42, 0.48, 0.58));
   const frost = luminance(iceSample.rgb).mul(2.4).clamp(0, 1); // white cracks/frost scatter: less mirror
   floor.roughnessNode = mix(float(0.12), float(0.6), frost);
   const reflection = reflector({ resolutionScale: phone ? 0.3 : 0.5, bounces: false });
   // A little of the crack pattern bends the reflection, like real black ice.
   reflection.uvNode = reflection.uvNode.add(iceSample.rg.sub(0.15).mul(0.012));
   const eye = normalize(cameraPosition.sub(positionWorld));
-  const fresnel = float(1).sub(eye.y.clamp(0, 1)).pow(4).mul(0.75).add(0.16);
+  const fresnel = float(1).sub(eye.y.clamp(0, 1)).pow(3).mul(0.8).add(0.2);
   floor.emissiveNode = reflection.rgb.mul(fresnel).mul(float(1).sub(frost.mul(0.75)));
-  const ground = mk(new T.PlaneGeometry(600, 600), floor, 0, -0.035, 100);
+  const ground = mk(new T.PlaneGeometry(1400, 1400), floor, 0, -0.035, 200);
   ground.rotation.x = -Math.PI / 2; ground.add(reflection.target);
 
   // ───────────────────────── course ─────────────────────────
@@ -61,43 +61,28 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
   const props = [];
   for (const x of [-14, 14]) for (let z = 30; z < 56; z += 8) { const o = mk(new T.CylinderGeometry(0.45, 0.56, 0.68, 7), stones, x, 0.32, z); mk(new T.CylinderGeometry(0.36, 0.36, 0.04, 7), warn, x, 0.68, z); props.push(o); }
   for (const [x, z] of [[-7, 16], [8, 27], [-6, 41]]) { const o = mk(new T.CylinderGeometry(0.45, 0.56, 0.68, 7), stones, x, 0.32, z); mk(new T.CylinderGeometry(0.36, 0.36, 0.04, 7), warn, x, 0.68, z); props.push(o); }
-  // Warm quay lamps: soft pools of amber that the ice mirrors.
-  const poleMat = new T.MeshStandardMaterial({ color: '#1c1f24', roughness: 0.5, metalness: 0.6 });
-  const bulbMat = new T.MeshBasicMaterial({ color: new T.Color(4.2, 2.1, 0.7) });
-  for (const x of [-36, -22, -11, 11, 22, 36]) {
-    mk(new T.CylinderGeometry(0.07, 0.1, 4.6, 8), poleMat, x, 2.3, 60.4);
-    mk(new T.SphereGeometry(0.22, 16, 10), bulbMat, x, 4.7, 60.4);
-    const l = new T.PointLight('#ffae5c', 95, 34, 2); l.position.set(x, 4.6, 60.4); scene.add(l);
-  }
-
   // ───────────────────────── blue glow: drifting frost motes ─────────────────────────
   const MOTES = phone ? 120 : 260;
-  const motes = new T.InstancedMesh(new T.IcosahedronGeometry(0.022, 0), new T.MeshBasicMaterial({ color: new T.Color(0.55, 1.5, 3.2), transparent: true, opacity: 0.9, depthWrite: false, blending: T.AdditiveBlending }), MOTES);
+  const motes = new T.InstancedMesh(new T.IcosahedronGeometry(0.022, 0), new T.MeshBasicMaterial({ color: new T.Color(0.35, 1.0, 2.2), transparent: true, opacity: 0.6, depthWrite: false, blending: T.AdditiveBlending }), MOTES);
   motes.frustumCulled = false; scene.add(motes);
   const moteSeed = Array.from({ length: MOTES }, (_, i) => ({ x: Math.random() * 44 - 22, y: Math.random() * 3.2 + 0.08, z: Math.random() * 44 - 22, p: Math.random() * 6.28, s: 0.6 + Math.random() * 1.4 }));
   const mm = new T.Matrix4(), mq = new T.Quaternion(), ms = new T.Vector3(), mp = new T.Vector3();
-  // A faint cyan ground haze that breathes along the route.
-  const hazeMat = new T.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending });
-  hazeMat.colorNode = vec3(0.12, 0.45, 0.6);
-  hazeMat.opacityNode = float(1).sub(uv().sub(0.5).length().mul(2)).clamp(0, 1).pow(2).mul(sin(time.mul(0.6)).mul(0.04).add(0.12));
-  const haze = mk(new T.PlaneGeometry(26, 70), hazeMat, 0, 0.03, 36); haze.rotation.x = -Math.PI / 2;
-
   // A night sky that glows a little at the horizon, behind the city.
   const skyMat = new T.MeshBasicNodeMaterial({ side: T.BackSide, depthWrite: false, fog: false });
   const hy = normalize(positionWorld.sub(cameraPosition)).y;
-  skyMat.colorNode = mix(vec3(0.05, 0.088, 0.155), vec3(0.004, 0.009, 0.02), hy.clamp(0, 1).pow(0.45)).add(vec3(0.12, 0.07, 0.04).mul(float(1).sub(abs(hy).mul(9)).clamp(0, 1).pow(2)));
+  skyMat.colorNode = mix(vec3(0.012, 0.02, 0.038), vec3(0.002, 0.004, 0.009), hy.clamp(0, 1).pow(0.5)).add(vec3(0.03, 0.018, 0.01).mul(float(1).sub(abs(hy).mul(14)).clamp(0, 1).pow(2)));
   const sky = new T.Mesh(new T.SphereGeometry(1200, 32, 16), skyMat); sky.renderOrder = -1; scene.add(sky);
 
   // ───────────────────────── the frozen city, very far across the river ─────────────────────────
-  const skyline = placeModel('models/skyline.glb', scene);
-  skyline.holder.position.set(0, 0, 265);
-  skyline.ready.then(({ model }) => {
-    // The model carries its own mirrored half under its horizon line: sink that half under the ice.
-    const box = new T.Box3().setFromObject(model); skyline.holder.position.y = -(box.max.y - box.min.y) / 2;
-    model.traverse(o => { if (!o.isMesh) return; const m = o.material = o.material.clone();
-      m.fog = false; m.metalness = 0.1; m.roughness = 0.85; m.color = new T.Color(0.55, 0.64, 0.82);
-      if (m.map) { m.emissiveMap = m.map; m.emissive = new T.Color(0.8, 0.7, 0.58); m.emissiveIntensity = 1.15; } o.castShadow = o.receiveShadow = false; });
-  });
+  // A long strip of lit buildings on its embankment, at the very end of the ice: three copies in a
+  // shallow arc so it runs along the whole horizon.
+  for (const [ox, oz, ry] of [[0, 560, 0], [-505, 500, 0.42], [505, 500, -0.42]]) {
+    const city = placeModel('models/skyline.glb', scene);
+    city.holder.position.set(ox, -0.4, oz); city.holder.rotation.y = ry;
+    city.ready.then(({ model }) => model.traverse(o => { if (!o.isMesh) return; const m = o.material = o.material.clone();
+      m.fog = false; m.metalness = 0; m.roughness = 0.9; m.color = new T.Color(0.18, 0.2, 0.26);
+      if (m.map) { m.emissiveMap = m.map; m.emissive = new T.Color(1.0, 0.72, 0.42); m.emissiveIntensity = 1.6; } o.castShadow = o.receiveShadow = false; }));
+  }
 
   // ───────────────────────── ice spray from the rear wheels ─────────────────────────
   const SPRAY = phone ? 90 : 180;
@@ -110,32 +95,26 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
       q.x = x + wsx * c - 1.35 * sn; q.z = z - wsx * sn - 1.35 * c; q.y = 0.05; q.life = 0.5 + Math.random() * 0.5;
       const out = (2 + Math.random() * 3) * sideSign; q.vx = out * c - (1 + Math.random() * 2) * sn + (Math.random() - 0.5); q.vz = -out * sn - (1 + Math.random() * 2) * c + (Math.random() - 0.5); q.vy = 1 + Math.random() * 2.2; }
   }
-  const walkerFill = new T.PointLight('#bcd6ff', 5, 7, 2); walkerFill.position.set(0.6, 2.6, -1.2);
 
   // ───────────────────────── the car (model + animations) ─────────────────────────
   const car = placeModel('models/sedan.glb', scene);
   // Lights live beside the model (placeModel swaps the holder's children when the file changes).
   const carFx = new T.Group(); scene.add(carFx);
-  const beamMat = new T.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide });
-  const edge = abs(normalView.dot(normalize(positionView)));
-  beamMat.colorNode = vec3(1.0, 0.86, 0.66);
-  beamMat.opacityNode = pow(uv().y, float(2.2)).mul(pow(edge, float(1.6))).mul(0.16);
   const heads = [];
   for (const sx of [-0.62, 0.62]) {
-    const spot = new T.SpotLight('#ffe2b8', 420, 48, 0.5, 1, 1.7); // penumbra 1 = fully feathered edge
+    const spot = new T.SpotLight('#ffe2b8', 900, 75, 0.46, 0.85, 1.6); // penumbra 1 = fully feathered edge
     spot.position.set(sx, 0.68, 2.05); spot.target.position.set(sx * 1.6, -0.2, 16);
     spot.castShadow = !phone && sx < 0; spot.shadow.mapSize.set(1024, 1024); spot.shadow.bias = -0.0004; spot.shadow.radius = 6;
     carFx.add(spot, spot.target);
-    const beam = new T.Mesh(new T.ConeGeometry(2.2, 10, 28, 1, true), beamMat);
-    beam.position.set(sx, 0.62, 2.05 + 5); beam.rotation.x = -Math.PI / 2 + 0.07; beam.renderOrder = 3;
-    carFx.add(beam); heads.push(spot);
+    heads.push(spot);
   }
-  const glowSoft = new T.PointLight('#ffd7a3', 6, 7, 2); glowSoft.position.set(0, 0.5, 2.6); carFx.add(glowSoft);
+  // The dashboard's own warm glow on Ippolit's face.
+  const dash = new T.PointLight('#ffb070', 1.4, 2.2, 2); dash.position.set(0.35, 1.0, 0.55); carFx.add(dash);
   const tail = new T.PointLight('#ff2a1a', 3, 7, 2); tail.position.set(0, 0.6, -2.4); carFx.add(tail);
 
   let headBone, carModel, sedanRoot, senRoot, senBind, wheels = [], doorLocal = new T.Vector3(), carMixer, walkMixer, walkAction;
   const A = {}; const tailMats = [];
-  const walker = new T.Group(); scene.add(walker); const walkerInner = new T.Group(); walker.add(walkerInner, walkerFill);
+  const walker = new T.Group(); scene.add(walker); const walkerInner = new T.Group(); walker.add(walkerInner);
 
   car.ready.then(({ model, animations }) => {
     carModel = model;
@@ -390,7 +369,7 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
     walker.visible = onFoot || !senRoot; walker.position.set(wx, 0.007, wz); walker.rotation.y = wheading;
     // lights: headlights on while someone is at the wheel, brake lamps brighten
     const lit = mode === 'drive' || mode === 'entering' ? 1 : 0.15;
-    for (const h of heads) h.intensity += (420 * lit - h.intensity) * dt60(6, dt);
+    for (const h of heads) h.intensity += (900 * lit - h.intensity) * dt60(6, dt);
     const braking = brake && mode === 'drive';
     tail.intensity = braking ? 9 : 2.5; for (const m of tailMats) m.emissiveIntensity = braking ? 5 : 1.6;
     ledMat.color.setRGB(0.45, 2.0 + Math.sin(clock * 2.2) * 0.5, 1.8 + Math.sin(clock * 2.2) * 0.45);
@@ -410,7 +389,7 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
     // ── spray ──
     if ((mode === 'drive' && (playing || attract)) && (skid > 2.2 && speed > 3)) emitSpray(Math.min(160, skid * 22), dt, attract ? -1 : (vx * Math.cos(a) - vz * Math.sin(a)) > 0 ? 1 : -1);
     for (let i = 0; i < SPRAY; i++) { const q = sp[i]; if (q.life > 0) { q.life -= dt; q.vy -= 9 * dt; q.x += q.vx * dt; q.y = Math.max(0.02, q.y + q.vy * dt); q.z += q.vz * dt; q.vx *= 0.97; q.vz *= 0.97; }
-      mm.compose(mp.set(q.x, q.life > 0 ? q.y : -50, q.z), mq, ms.setScalar(Math.max(0.01, q.life * 1.6))); spray.setMatrixAt(i, mm); }
+      mm.compose(mp.set(q.x, q.life > 0 ? q.y : -50, q.z), mq, ms.setScalar(Math.max(0.01, q.life * 0.8))); spray.setMatrixAt(i, mm); }
     spray.instanceMatrix.needsUpdate = true;
 
     // ── camera ──
