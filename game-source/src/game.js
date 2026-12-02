@@ -48,6 +48,7 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
   floor.emissiveNode = reflection.rgb.mul(fresnel).mul(float(1).sub(frost.mul(0.75)));
   const ground = mk(new T.PlaneGeometry(2400, 2400), floor, 0, -0.035, 0); // follows the camera: the ice never ends
   ground.rotation.x = -Math.PI / 2; ground.add(reflection.target);
+  ground.receiveShadow = true; // Ippolit, the car and the bollards throw real shadows in the headlights
 
   // ───────────────────────── course ─────────────────────────
   const ledMat = new T.MeshBasicMaterial({ color: new T.Color(0.45, 2.2, 2.0) });
@@ -61,7 +62,7 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
   const props = [];
   let rs = 7; const rnd = () => ((rs = (Math.imul(rs, 1664525) + 1013904223) >>> 0) / 4294967296);
   for (let i = 0; i < 46; i++) { const zz = 40 + rnd() * (GATE_Z - 60), xx = (rnd() - 0.5) * 70; if (Math.abs(xx) < 2.5) continue;
-    const o = mk(new T.CylinderGeometry(0.45, 0.56, 0.68, 7), stones, xx, 0.32, zz); mk(new T.CylinderGeometry(0.36, 0.36, 0.04, 7), warn, xx, 0.68, zz); props.push(o); }
+    const o = mk(new T.CylinderGeometry(0.45, 0.56, 0.68, 7), stones, xx, 0.32, zz); o.castShadow = true; mk(new T.CylinderGeometry(0.36, 0.36, 0.04, 7), warn, xx, 0.68, zz); props.push(o); }
   // ───────────────────────── blue glow: drifting frost motes ─────────────────────────
   const MOTES = phone ? 120 : 260;
   const motes = new T.InstancedMesh(new T.IcosahedronGeometry(0.022, 0), new T.MeshBasicMaterial({ color: new T.Color(0.35, 1.0, 2.2), transparent: true, opacity: 0.6, depthWrite: false, blending: T.AdditiveBlending }), MOTES);
@@ -104,11 +105,11 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
   const car = placeModel('models/sedan.glb', scene);
   // Lights live beside the model (placeModel swaps the holder's children when the file changes).
   const carFx = new T.Group(); scene.add(carFx);
-  const heads = [];
+  const HEAD_I = 430; const heads = [];
   for (const sx of [-0.62, 0.62]) {
-    const spot = new T.SpotLight('#ffe2b8', 900, 75, 0.46, 0.85, 1.6); // penumbra 1 = fully feathered edge
+    const spot = new T.SpotLight('#ffe2b8', HEAD_I, 80, 0.46, 0.85, 2); // penumbra 1 = fully feathered edge
     spot.position.set(sx, 0.68, 2.05); spot.target.position.set(sx * 1.6, -0.2, 16);
-    spot.castShadow = !phone && sx < 0; spot.shadow.mapSize.set(1024, 1024); spot.shadow.bias = -0.0004; spot.shadow.radius = 6;
+    spot.castShadow = !phone || sx < 0; spot.shadow.mapSize.set(phone ? 1024 : 2048, phone ? 1024 : 2048); spot.shadow.bias = -0.0002; spot.shadow.normalBias = 0.02; spot.shadow.radius = 4; spot.shadow.camera.near = 0.2; spot.shadow.camera.far = 80;
     carFx.add(spot, spot.target);
     heads.push(spot); spot.intensity = 100;
   }
@@ -116,6 +117,7 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
   const dash = new T.PointLight('#ffb070', 1.4, 2.2, 2); dash.position.set(0.35, 1.0, 0.55); carFx.add(dash);
   const tail = new T.PointLight('#ff2a1a', 3, 7, 2); tail.position.set(0, 0.6, -2.4); carFx.add(tail);
 
+  const WALK_SPEED = 1.35, STRIDE_SPEED = 0.47, TURN_RATE = 5.5; let walkSpeed = 0, walkTurn = 0;
   let steerWheel, standAction, walkW = 0, headBone, carModel, sedanRoot, senRoot, senBind, wheels = [], doorLocal = new T.Vector3(), carMixer, walkMixer, walkAction;
   const A = {}; const tailMats = [], headMats = [];
   const walker = new T.Group(); scene.add(walker); const walkerInner = new T.Group(); walker.add(walkerInner);
@@ -132,7 +134,8 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
     model.scale.setScalar(s); car.holder.updateMatrixWorld(true); box = new T.Box3().setFromObject(sedanRoot);
     const c = box.getCenter(new T.Vector3()); model.position.set(-c.x, -box.min.y, -c.z);
     car.holder.position.copy(hp); car.holder.rotation.y = hr; model.updateMatrix();
-    headBone = nodeBy(model, 'mixamorig:Head');
+    headBone = nodeBy(model, 'mixamorig:Head'); headFront = nodeBy(model, 'headfront');
+    senRoot.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
     senBind = { p: senRoot.position.clone(), q: senRoot.quaternion.clone(), s: senRoot.scale.clone() };
     doorLocal.copy(senBind.p).applyMatrix4(model.matrix);
     walkerInner.rotation.y = model.rotation.y; walkerInner.scale.copy(model.scale); walkerInner.position.y = model.position.y;
@@ -207,7 +210,7 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
     walkerInner.add(senRoot);
     senRoot.position.set(0, senBind.p.y, 0); senRoot.quaternion.copy(senBind.q); senRoot.scale.copy(senBind.s);
     wx = px; wz = pz; wheading = heading; walker.position.set(wx, 0.007, wz); walker.rotation.y = wheading;
-    walkAction?.reset().play(); standAction?.reset().play(); walkW = 0; camYaw = heading;
+    walkAction?.reset().play(); standAction?.reset().play(); walkW = 0;
   }
   function toCar() {
     if (!senRoot || !carModel) return;
@@ -248,10 +251,10 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
   const get = (id, d) => tuning.get(id) ?? d;
   const reset = () => {
     x = 0; z = 4; a = 0; vx = vz = 0; wx = wz = 0; total = 0; spin = 0; driftT = impactT = -1; entryW = 0; shake = 0;
-    if (mode !== 'drive') toCar(); mode = 'drive'; startDriveActions();
+    if (mode !== 'drive') toCar(); mode = 'drive'; startDriveActions(); camYaw = 0; camPitch = 0.18; fpLook = 0;
   };
   const off = flow.on('restart', reset);
-  input.bind({ exit: ['KeyE', 'PadX'], reset: ['KeyR', 'PadY'], music: ['KeyM'], start: ['Enter', 'NumpadEnter'] });
+  input.bind({ exit: ['KeyE', 'PadX'], reset: ['KeyR', 'PadY'], music: ['KeyM'], view: ['KeyV', 'PadL'], recenter: ['KeyC', 'PadR'], start: ['Enter', 'NumpadEnter'] });
   function labels() {
     $('small').textContent = t('game.tag'); $('h1').textContent = t('game.title');
     $('.control').textContent = t(input.mode === 'touch' ? 'game.touch' : 'game.drive');
@@ -261,7 +264,7 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
   let touchAttract;
   function touchFor(att) {
     if (touchAttract === att) return; touchAttract = att;
-    input.touch(att ? { move: false, look: false, buttons: [] } : { move: true, look: true, buttons: [{ action: 'action', label: t('game.brakekey') }, { action: 'exit', label: t('game.exit') }, { action: 'reset', label: t('game.reset') }] });
+    input.touch(att ? { move: false, look: false, buttons: [] } : { move: true, look: true, buttons: [{ action: 'action', label: t('game.brakekey') }, { action: 'exit', label: t('game.exit') }, { action: 'view', label: t('game.view') }, { action: 'reset', label: t('game.reset') }] });
   }
   const lang = onLanguage(labels); labels();
   $('button').onclick = () => flow.restart();
@@ -271,7 +274,7 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
   const ORBIT = { cx: -6, cz: 22, r: 8.5 };
   $('.song').onclick = () => audio?.toggleMute?.();
 
-  let orbitYaw = 0, orbitPitch = 0, camYaw = 0, lastDrag = -9, dragging = false, dragDX = 0, dragDY = 0, dragLast = null;
+  let firstPerson = false, fpLook = 0, camPitch = 0.18, recenter = 0, wheadingTarget = null, headFront, headMesh, camYaw = 0, dragging = false, dragDX = 0, dragDY = 0, dragLast = null;
   const canvas = renderer.domElement;
   const onDown = (e) => { if (e.pointerType !== 'mouse' || flow.state === 'ready') return; dragging = true; dragLast = [e.clientX, e.clientY]; };
   const onMove = (e) => { if (!dragging || e.pointerType !== 'mouse') return; dragDX += e.clientX - dragLast[0]; dragDY += e.clientY - dragLast[1]; dragLast = [e.clientX, e.clientY]; };
@@ -308,11 +311,27 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
         } else if (mode === 'drive') exitNote = 1.4;
       }
       if (mode === 'walk') {
+        // Move relative to the camera; turn at a human rate; pivot before walking off on sharp turns.
         const c = Math.cos(camYaw), d = Math.sin(camYaw); const dx = -c * v.x + d * v.y, dz = d * v.x + c * v.y, mag = Math.min(1, Math.hypot(dx, dz));
-        if (mag > 0.1) { wx += dx / Math.hypot(dx, dz) * mag * 4.2 * dt; wz += dz / Math.hypot(dx, dz) * mag * 4.2 * dt; const want = Math.atan2(dx, dz); wheading += Math.atan2(Math.sin(want - wheading), Math.cos(want - wheading)) * dt60(11, dt); }
+        let want = mag > 0.1 ? Math.atan2(dx, dz) : wheading;
+        if (firstPerson && wheadingTarget !== null) want = mag > 0.1 ? want : wheadingTarget;
+        const diff = Math.atan2(Math.sin(want - wheading), Math.cos(want - wheading));
+        wheading += clamp(diff, -TURN_RATE * dt, TURN_RATE * dt);
+        walkTurn = Math.abs(diff) > 0.05 ? Math.min(1, Math.abs(diff) * 2) : 0;
+        const along = Math.max(0, Math.cos(diff));
+        walkSpeed = mag > 0.1 ? WALK_SPEED * mag * along * along : 0;
+        wx += Math.sin(wheading) * walkSpeed * dt; wz += Math.cos(wheading) * walkSpeed * dt;
+        // Solid car: an oriented box around the body (plus his own radius); he slides along its sides.
+        { const fx = Math.sin(a), fz = Math.cos(a), rx = Math.cos(a), rz = -Math.sin(a), dx0 = wx - x, dz0 = wz - z;
+          const u = dx0 * fx + dz0 * fz, w = dx0 * rx + dz0 * rz, HL = 2.12 + 0.28, HW = 0.86 + 0.28;
+          if (Math.abs(u) < HL && Math.abs(w) < HW) {
+            const pu = HL - Math.abs(u), pw = HW - Math.abs(w);
+            if (pu < pw) { wx += fx * Math.sign(u || 1) * pu; wz += fz * Math.sign(u || 1) * pu; } else { wx += rx * Math.sign(w || 1) * pw; wz += rz * Math.sign(w || 1) * pw; }
+          } }
+        for (const o of props) { const ox = wx - o.position.x, oz = wz - o.position.z, dd = Math.hypot(ox, oz), Rr = 0.85; if (dd < Rr && dd > 1e-4) { wx += ox / dd * (Rr - dd); wz += oz / dd * (Rr - dd); } }
       } else if (mode === 'approach') {
         const door = doorWorld(); const dx = door.x - wx, dz = door.z - wz, dist = Math.hypot(dx, dz);
-        const step = Math.min(dist, 3.4 * dt); if (dist > 1e-4) { wx += dx / dist * step; wz += dz / dist * step; }
+        const step = Math.min(dist, WALK_SPEED * dt); walkSpeed = WALK_SPEED; if (dist > 1e-4) { wx += dx / dist * step; wz += dz / dist * step; }
         const want = dist > 0.5 ? Math.atan2(dx, dz) : a;
         wheading += Math.atan2(Math.sin(want - wheading), Math.cos(want - wheading)) * dt60(10, dt);
         if (dist < 0.03) { toCar(); carMixer.stopAllAction(); A.entry.reset().play(); mode = 'entering'; }
@@ -393,8 +412,10 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
       stripRootMotion();
     }
     if (walkMixer && (mode === 'walk' || mode === 'approach')) {
-      const moving = mode === 'approach' || Math.hypot(v.x, v.y) > 0.1; walkW += ((moving ? 1 : 0) - walkW) * dt60(8, dt);
-      walkAction.setEffectiveWeight(standAction ? walkW : 1); standAction?.setEffectiveWeight(1 - walkW); walkMixer.update(dt * 1.34);
+      const stepRate = Math.max(walkSpeed / STRIDE_SPEED, walkTurn * 1.6); // clip speed that matches the feet to the ice
+      const moving = stepRate > 0.2; walkW += ((moving ? 1 : 0) - walkW) * dt60(9, dt);
+      walkAction.setEffectiveWeight(standAction ? walkW : 1); standAction?.setEffectiveWeight(1 - walkW);
+      walkAction.timeScale = Math.max(stepRate, 0.6); walkMixer.update(dt);
     }
 
     // ── place things ──
@@ -406,10 +427,10 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
     const onFoot = mode === 'walk' || mode === 'approach';
     walker.visible = onFoot || !senRoot; walker.position.set(wx, 0.007, wz); walker.rotation.y = wheading;
     // lights: headlights on while someone is at the wheel, brake lamps brighten
-    const faceShot = attract && shot === 0, lit = faceShot ? 0.12 : mode === 'drive' || mode === 'entering' ? 1 : 0.15;
-    for (const h of heads) h.intensity += (900 * lit - h.intensity) * dt60(6, dt);
+    const faceShot = attract && shot === 0, lit = faceShot ? 0.12 : 1; // the lamps stay on when he gets out
+    for (const h of heads) h.intensity += (HEAD_I * lit - h.intensity) * dt60(6, dt);
     const braking = brake && mode === 'drive';
-    tail.intensity = braking ? 9 : 2.5; dash.intensity = faceShot ? 2.3 : 1.4; for (const m of headMats) m.emissiveIntensity = faceShot ? 0.9 : 6; for (const m of tailMats) m.emissiveIntensity = braking ? 5 : 1.6;
+    tail.intensity = braking ? 9 : 2.5; dash.intensity = faceShot ? 2.3 : firstPerson && !onFoot ? 0.25 : 1.4; for (const m of headMats) m.emissiveIntensity = faceShot ? 0.9 : 6; for (const m of tailMats) m.emissiveIntensity = braking ? 5 : 1.6;
     ledMat.color.setRGB(0.45, 2.0 + Math.sin(clock * 2.2) * 0.5, 1.8 + Math.sin(clock * 2.2) * 0.45);
     gateLight.intensity = 16 + Math.sin(clock * 2.2) * 5;
 
@@ -430,24 +451,37 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
       mm.compose(mp.set(q.x, q.life > 0 ? q.y : -50, q.z), mq, ms.setScalar(Math.max(0.01, q.life * 0.8))); spray.setMatrixAt(i, mm); }
     spray.instanceMatrix.needsUpdate = true;
 
-    // ── camera ──
-    const lk = input.look(); orbitYaw -= lk.x + dragDX * 0.006; orbitPitch = clamp(orbitPitch + lk.y * 0.8 - dragDY * 0.004, -0.25, 0.85); 
-    if (lk.x || lk.y || dragDX || dragDY) lastDrag = clock; dragDX = dragDY = 0;
-    const idle = clock - lastDrag > 1.8 && !dragging;
-    let heading = a; if (mode === 'drive' && speed > 2) { const vel = Math.atan2(vx, vz); heading = a + Math.atan2(Math.sin(vel - a), Math.cos(vel - a)) * 0.48; }
-    if (onFoot) { if (idle && v.y > 0.3 && Math.abs(v.x) < 0.35) camYaw += Math.atan2(Math.sin(wheading - camYaw), Math.cos(wheading - camYaw)) * dt60(1.2, dt); camYaw += orbitYaw; orbitYaw = 0; heading = camYaw; }
-    else { if (idle) { orbitYaw *= Math.exp(-1.6 * dt); orbitPitch *= Math.exp(-1.6 * dt); } heading += orbitYaw; }
+    // ── camera: free orbit you drag (it stays where you leave it); V = first person; C = behind ──
+    const lk = input.look();
+    const dYaw = -(lk.x + dragDX * 0.006), dPitch = lk.y * 0.8 - dragDY * 0.004; dragDX = dragDY = 0;
+    if (input.pressed('view')) { firstPerson = !firstPerson; fpLook = 0; camPitch = firstPerson ? 0 : 0.18; }
+    if (input.pressed('recenter')) recenter = 1;
     const cx = onFoot ? wx : x, cz = onFoot ? wz : z;
-    const close = onFoot || mode === 'exiting' || mode === 'entering';
-    const fast = close ? 0 : clamp(speed / 62, 0, 1);
-    const back = (onFoot ? 5.2 : close ? 6.4 : 9.3 + fast * 4) * Math.cos(orbitPitch);
-    const up = (onFoot ? 2.2 : close ? 2.0 : 3.0 - fast * 0.6) + (onFoot ? 5.2 : 9.3) * Math.sin(orbitPitch) + 0.9;
-    target.set(cx - Math.sin(heading) * back, up, cz - Math.cos(heading) * back);
-    if (close && !onFoot) target.x += Math.cos(a) * 3.2, target.z -= Math.sin(a) * 3.2; // swing to the driver's side
-    camera.position.lerp(target, dt60(dragging ? 14 : onFoot ? 6 : 3.6 + fast * 3, dt));
+    const fast = mode === 'drive' ? clamp(speed / 62, 0, 1) : 0;
+    let headWorld = null;
+    if (firstPerson && headFront && (mode === 'drive' || onFoot) && shotCam === null) {
+      // Through his eyes. In the car, look around relative to the car; on foot, the view leads.
+      if (onFoot) camYaw += dYaw; else fpLook = clamp(fpLook + dYaw, -2.3, 2.3);
+      camPitch = clamp(camPitch + dPitch, -1.1, 1.0);
+      const yaw = onFoot ? camYaw : a + fpLook;
+      headFront.updateWorldMatrix(true, false); headWorld = headFront.getWorldPosition(new T.Vector3());
+      const dir = tmp.set(Math.sin(yaw) * Math.cos(camPitch), Math.sin(camPitch), Math.cos(yaw) * Math.cos(camPitch));
+      camera.position.copy(headWorld).addScaledVector(dir, 0.09); camera.position.y += 0.02;
+      camera.lookAt(camera.position.x + dir.x, camera.position.y + dir.y, camera.position.z + dir.z);
+      if (onFoot) wheadingTarget = camYaw;
+      look.set(cx, 1, cz);
+    } else {
+      camYaw += dYaw; camPitch = clamp(camPitch + dPitch, -0.15, 1.1);
+      if (recenter > 0) { const want = onFoot ? wheading : a; camYaw += Math.atan2(Math.sin(want - camYaw), Math.cos(want - camYaw)) * dt60(6, dt); recenter -= dt; }
+      const dist = onFoot ? 4.6 : mode === 'exiting' || mode === 'entering' ? 6.5 : 8.6 + fast * 4;
+      const tH = onFoot ? 1.25 : 0.9;
+      target.set(cx - Math.sin(camYaw) * Math.cos(camPitch) * dist, tH + Math.sin(camPitch) * dist + 0.6, cz - Math.cos(camYaw) * Math.cos(camPitch) * dist);
+      camera.position.lerp(target, dt60(dragging ? 20 : 9, dt));
+      p.set(cx, tH, cz); look.lerp(p, dt60(12, dt)); camera.lookAt(look);
+    }
     shake = Math.max(0, shake - dt * 2.2);
     if (shake) camera.position.add(tmp.set((Math.random() - 0.5) * shake * 0.35, (Math.random() - 0.5) * shake * 0.25, 0));
-    p.set(cx + Math.sin(heading) * 3.3, onFoot ? 1.1 : 0.94, cz + Math.cos(heading) * 3.3); look.lerp(p, dt60(7, dt)); camera.lookAt(look);
+    // Hide his head from inside it.
     if (shotCam !== null) {
       const tt = shotCam; car.holder.updateMatrixWorld(true);
       const head = headBone ? headBone.getWorldPosition(new T.Vector3()) : new T.Vector3(x, 1.1, z);
@@ -465,7 +499,7 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
         camera.lookAt(x, 0.75, z); camera.fov = 44;
       }
       camera.updateProjectionMatrix(); look.set(x, 0.94, z);
-    } else { const f = 52 + (mode === 'drive' ? clamp(speed / 62, 0, 1) * 22 : 0); if (Math.abs(camera.fov - f) > 0.05) { camera.fov += (f - camera.fov) * dt60(3, dt); camera.updateProjectionMatrix(); } }
+    } else { const f = (firstPerson ? 68 : 52) + (mode === 'drive' ? clamp(speed / 62, 0, 1) * (firstPerson ? 14 : 22) : 0); if (Math.abs(camera.fov - f) > 0.05) { camera.fov += (f - camera.fov) * dt60(3, dt); camera.updateProjectionMatrix(); } }
 
     sky.position.copy(camera.position);
     ring.position.set(camera.position.x, 0, camera.position.z);
@@ -480,6 +514,7 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
     $('footer span').textContent = t('game.speed', { n: Math.round(speed * 3.6) });
   }
 
+  if (/dbg/.test(location.search)) globalThis.__g = { get senRoot() { return senRoot; }, get walker() { return walker; }, get walkAction() { return walkAction; }, get walkMixer() { return walkMixer; }, toWalker: (...a) => toWalker(...a), setMode: (m) => (mode = m), T };
   update(0.016);
   return {
     update,
