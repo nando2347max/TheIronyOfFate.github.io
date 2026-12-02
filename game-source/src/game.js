@@ -117,7 +117,7 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
   const dash = new T.PointLight('#ffb070', 1.4, 2.2, 2); dash.position.set(0.35, 1.0, 0.55); carFx.add(dash);
   const tail = new T.PointLight('#ff2a1a', 3, 7, 2); tail.position.set(0, 0.6, -2.4); carFx.add(tail);
 
-  const WALK_SPEED = 1.35, STRIDE_SPEED = 0.47, TURN_RATE = 5.5; let walkSpeed = 0, walkTurn = 0;
+  const WALK_SPEED = 0.9, RUN_SPEED = 1.7, TURN_RATE = 5.5; let walkSpeed = 0, walkTurn = 0;
   let steerWheel, standAction, walkW = 0, headBone, carModel, sedanRoot, senRoot, senBind, wheels = [], doorLocal = new T.Vector3(), carMixer, walkMixer, walkAction;
   const A = {}; const tailMats = [], headMats = [];
   const walker = new T.Group(); scene.add(walker); const walkerInner = new T.Group(); walker.add(walkerInner);
@@ -251,10 +251,10 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
   const get = (id, d) => tuning.get(id) ?? d;
   const reset = () => {
     x = 0; z = 4; a = 0; vx = vz = 0; wx = wz = 0; total = 0; spin = 0; driftT = impactT = -1; entryW = 0; shake = 0;
-    if (mode !== 'drive') toCar(); mode = 'drive'; startDriveActions(); camYaw = 0; camPitch = 0.18; fpLook = 0;
+    if (mode !== 'drive') toCar(); mode = 'drive'; startDriveActions(); camYaw = 0; camPitch = 0.18; fpLook = 0; carOffset = 0; followYaw = 0;
   };
   const off = flow.on('restart', reset);
-  input.bind({ exit: ['KeyE', 'PadX'], reset: ['KeyR', 'PadY'], music: ['KeyM'], view: ['KeyV', 'PadL'], recenter: ['KeyC', 'PadR'], start: ['Enter', 'NumpadEnter'] });
+  input.bind({ run: ['ShiftLeft', 'ShiftRight', 'PadB'], exit: ['KeyE', 'PadX'], reset: ['KeyR', 'PadY'], music: ['KeyM'], view: ['KeyV', 'PadL'], recenter: ['KeyC', 'PadR'], start: ['Enter', 'NumpadEnter'] });
   function labels() {
     $('small').textContent = t('game.tag'); $('h1').textContent = t('game.title');
     $('.control').textContent = t(input.mode === 'touch' ? 'game.touch' : 'game.drive');
@@ -274,7 +274,7 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
   const ORBIT = { cx: -6, cz: 22, r: 8.5 };
   $('.song').onclick = () => audio?.toggleMute?.();
 
-  let firstPerson = false, fpLook = 0, camPitch = 0.18, recenter = 0, wheadingTarget = null, headFront, headMesh, camYaw = 0, dragging = false, dragDX = 0, dragDY = 0, dragLast = null;
+  let playT = 0, carOffset = 0, followYaw = 0, firstPerson = false, fpLook = 0, camPitch = 0.18, recenter = 0, wheadingTarget = null, headFront, headMesh, camYaw = 0, dragging = false, dragDX = 0, dragDY = 0, dragLast = null;
   const canvas = renderer.domElement;
   const onDown = (e) => { if (e.pointerType !== 'mouse' || flow.state === 'ready') return; dragging = true; dragLast = [e.clientX, e.clientY]; };
   const onMove = (e) => { if (!dragging || e.pointerType !== 'mouse') return; dragDX += e.clientX - dragLast[0]; dragDY += e.clientY - dragLast[1]; dragLast = [e.clientX, e.clientY]; };
@@ -319,7 +319,7 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
         wheading += clamp(diff, -TURN_RATE * dt, TURN_RATE * dt);
         walkTurn = Math.abs(diff) > 0.05 ? Math.min(1, Math.abs(diff) * 2) : 0;
         const along = Math.max(0, Math.cos(diff));
-        walkSpeed = mag > 0.1 ? WALK_SPEED * mag * along * along : 0;
+        walkSpeed = mag > 0.1 ? (input.down('run') ? RUN_SPEED : WALK_SPEED) * mag * along * along : 0;
         wx += Math.sin(wheading) * walkSpeed * dt; wz += Math.cos(wheading) * walkSpeed * dt;
         // Solid car: an oriented box around the body (plus his own radius); he slides along its sides.
         { const fx = Math.sin(a), fz = Math.cos(a), rx = Math.cos(a), rz = -Math.sin(a), dx0 = wx - x, dz0 = wz - z;
@@ -331,10 +331,10 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
         for (const o of props) { const ox = wx - o.position.x, oz = wz - o.position.z, dd = Math.hypot(ox, oz), Rr = 0.85; if (dd < Rr && dd > 1e-4) { wx += ox / dd * (Rr - dd); wz += oz / dd * (Rr - dd); } }
       } else if (mode === 'approach') {
         const door = doorWorld(); const dx = door.x - wx, dz = door.z - wz, dist = Math.hypot(dx, dz);
-        const step = Math.min(dist, WALK_SPEED * dt); walkSpeed = WALK_SPEED; if (dist > 1e-4) { wx += dx / dist * step; wz += dz / dist * step; }
+        const step = Math.min(dist, 1.3 * dt); walkSpeed = 1.3; if (dist > 1e-4) { wx += dx / dist * step; wz += dz / dist * step; }
         const want = dist > 0.5 ? Math.atan2(dx, dz) : a;
         wheading += Math.atan2(Math.sin(want - wheading), Math.cos(want - wheading)) * dt60(10, dt);
-        if (dist < 0.03) { toCar(); carMixer.stopAllAction(); A.entry.reset().play(); mode = 'entering'; }
+        if (dist < 0.03) { followYaw = a; carOffset = Math.atan2(Math.sin(camYaw - a), Math.cos(camYaw - a)); toCar(); carMixer.stopAllAction(); A.entry.reset().play(); mode = 'entering'; }
       } else if (mode === 'drive') {
         const acc = get('drive.accel', 30), top = get('drive.speed', 62), br = get('drive.brake', 1.85), grip = get('drive.grip', 0.82);
         const gas = Math.max(0, v.y), reverse = Math.max(0, -v.y), steer = v.x;
@@ -412,10 +412,11 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
       stripRootMotion();
     }
     if (walkMixer && (mode === 'walk' || mode === 'approach')) {
-      const stepRate = Math.max(walkSpeed / STRIDE_SPEED, walkTurn * 1.6); // clip speed that matches the feet to the ice
+      // Natural cadence: the clip at about its own pace for a walk, quicker for a brisk walk.
+      const stepRate = walkSpeed > 0.05 ? clamp(walkSpeed / 0.72, 0.85, 2.0) : walkTurn * 0.9;
       const moving = stepRate > 0.2; walkW += ((moving ? 1 : 0) - walkW) * dt60(9, dt);
       walkAction.setEffectiveWeight(standAction ? walkW : 1); standAction?.setEffectiveWeight(1 - walkW);
-      walkAction.timeScale = Math.max(stepRate, 0.6); walkMixer.update(dt);
+      walkAction.timeScale = Math.max(stepRate, 0.7); walkMixer.update(dt);
     }
 
     // ── place things ──
@@ -471,8 +472,15 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
       if (onFoot) wheadingTarget = camYaw;
       look.set(cx, 1, cz);
     } else {
-      camYaw += dYaw; camPitch = clamp(camPitch + dPitch, -0.15, 1.1);
-      if (recenter > 0) { const want = onFoot ? wheading : a; camYaw += Math.atan2(Math.sin(want - camYaw), Math.cos(want - camYaw)) * dt60(6, dt); recenter -= dt; }
+      camPitch = clamp(camPitch + dPitch, -0.15, 1.1);
+      if (onFoot) { camYaw += dYaw; if (recenter > 0) { camYaw += Math.atan2(Math.sin(wheading - camYaw), Math.cos(wheading - camYaw)) * dt60(6, dt); recenter -= dt; } }
+      else {
+        // In the car the camera rides with it, at whatever angle you dragged it to.
+        carOffset += dYaw; if (recenter > 0) { carOffset *= Math.exp(-6 * dt); recenter -= dt; }
+        let follow = a; if (mode === 'drive' && speed > 2) { const vel = Math.atan2(vx, vz); follow = a + Math.atan2(Math.sin(vel - a), Math.cos(vel - a)) * 0.45; }
+        followYaw += Math.atan2(Math.sin(follow - followYaw), Math.cos(follow - followYaw)) * dt60(5, dt);
+        camYaw = followYaw + carOffset;
+      }
       const dist = onFoot ? 4.6 : mode === 'exiting' || mode === 'entering' ? 6.5 : 8.6 + fast * 4;
       const tH = onFoot ? 1.25 : 0.9;
       target.set(cx - Math.sin(camYaw) * Math.cos(camPitch) * dist, tH + Math.sin(camPitch) * dist + 0.6, cz - Math.cos(camYaw) * Math.cos(camPitch) * dist);
@@ -509,6 +517,7 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
     const end = flow.state === 'over';
     $('.goal').textContent = t(end ? (flow.result?.win ? 'game.safe' : 'game.lost') : 'game.goal');
     $('button').hidden = flow.state === 'playing' || flow.state === 'paused';
+    playT = playing ? playT + dt : 0; $('header').style.opacity = playing && playT > 7 ? 0 : 1; $('header').style.transition = 'opacity 1.2s';
     $('button').textContent = t(end ? 'game.retry' : 'game.enter');
     $('footer b').textContent = t(mode === 'exiting' ? 'game.exiting' : mode === 'entering' || mode === 'approach' ? 'game.entering' : onFoot ? (near() ? (input.mode === 'touch' ? 'game.neartouch' : 'game.near') : 'game.walk') : exitNote ? 'game.brake' : driftT >= 0 ? 'game.drift' : impactT >= 0 ? 'game.hit' : speed < 0.18 ? (input.mode === 'touch' ? 'game.stoptouch' : 'game.stop') : 'game.drift');
     $('footer span').textContent = t('game.speed', { n: Math.round(speed * 3.6) });
