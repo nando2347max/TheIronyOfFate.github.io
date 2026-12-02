@@ -1,0 +1,80 @@
+<!doctype html>
+<!-- Set lang to the game's language and <title> to its name: the panel's tab shows it. Both are
+     also page.title and page.loading in text/<lang>.json, which fill them in other languages. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>The Fate of Ippolit</title>
+    <!-- The runtime's rules: keep this block. #loading covers the page until the first frame is
+         drawn with the models the start waits for in place. What is inside it appears only after
+         0.3 s, so a quick load shows just its background. The runtime sets --progress on
+         #loading, from 0 to 1, as the models load. -->
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #101318;
+      }
+      canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+        touch-action: none;
+      }
+      /* The game's own screens and HUD. Clicks pass through to the game except on .hit elements. */
+      #ui {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        user-select: none;
+      }
+      #ui .hit {
+        pointer-events: auto;
+      }
+      #loading {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+        background: #101318;
+      }
+      #loading:not(.shown) > * {
+        visibility: hidden !important;
+      }
+    </style>
+    <!-- The loading screen's look: replace it, and what is inside #loading, with this game's own. -->
+    <style>
+      #loading {
+        display: grid;
+        place-items: center;
+        background: linear-gradient(0deg,#07121c,#14283c);
+      }
+      #loading p {
+        margin: 0 0 12px;
+        font:
+          13px system-ui,
+          sans-serif;
+        color: #8b939c;
+      }
+      #loading .bar {
+        width: 160px;
+        height: 3px;
+        background: linear-gradient(#dcdfe3, #dcdfe3) left / calc(var(--progress, 0) * 100%) 100%
+          no-repeat #365771;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="ui"></div>
+    <div id="loading">
+      <div>
+        <p data-text="page.loading">Thawing the river…</p>
+        <div class="bar"></div>
+      </div>
+    </div>
+    <!-- A three.js game (3D or 2.5D). A pure 2D game loads /core/phaser/runtime.js instead. -->
+    <script type="module" src="/core/three/runtime.js"></script>
+  </body>
+</html>

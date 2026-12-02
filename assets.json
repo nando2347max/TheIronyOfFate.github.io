@@ -1,0 +1,1 @@
+{"assets": [{"path": "models/sedan.glb", "size": 4.2, "measure": "length", "forward": "-x", "role": "player", "collision": "dynamic"}, {"path": "models/walk.glb", "size": 1, "measure": "height", "forward": "+z", "role": "animation"}, {"path": "models/skyline.glb", "size": 420, "measure": "width", "forward": "+z", "role": "scenery"}]}

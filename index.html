@@ -1,0 +1,28 @@
+<!doctype html>
+<!-- Set lang to the game's language and <title> to its name: the panel's tab shows it. Both are
+     also page.title and page.loading in text/<lang>.json, which fill them in other languages. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>The Fate of Ippolit</title>
+    <!-- The runtime's rules: keep this block. #loading covers the page until the first frame is
+         drawn with the models the start waits for in place. What is inside it appears only after
+         0.3 s, so a quick load shows just its background. The runtime sets --progress on
+         #loading, from 0 to 1, as the models load. -->
+    <style>html,body{background:#101318;height:100%;margin:0;overflow:hidden}canvas{touch-action:none;width:100%;height:100%;display:block}#ui{pointer-events:none;-webkit-user-select:none;user-select:none;position:fixed;inset:0}#ui .hit{pointer-events:auto}#loading{z-index:1;background:#101318;position:fixed;inset:0}#loading:not(.shown)>*{visibility:hidden!important}</style>
+    <!-- The loading screen's look: replace it, and what is inside #loading, with this game's own. -->
+    <style>#loading{background:linear-gradient(#14283c,#07121c);place-items:center;display:grid}#loading p{color:#8b939c;margin:0 0 12px;font:13px system-ui,sans-serif}#loading .bar{background:linear-gradient(#dcdfe3, #dcdfe3) left / calc(var(--progress,0) * 100%) 100% no-repeat #365771;width:160px;height:3px}</style>
+    <script type="module" crossorigin src="./assets/index-maLpvolf.js"></script>
+  </head>
+  <body>
+    <div id="ui"></div>
+    <div id="loading">
+      <div>
+        <p data-text="page.loading">Thawing the river…</p>
+        <div class="bar"></div>
+      </div>
+    </div>
+    <!-- A three.js game (3D or 2.5D). A pure 2D game loads /core/phaser/runtime.js instead. -->
+  </body>
+</html>

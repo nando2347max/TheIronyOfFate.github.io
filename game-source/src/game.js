@@ -1,0 +1,469 @@
+import * as T from 'three';
+import {
+  reflector, texture as tsTexture, uv, vec2, vec3, float, normalize, cameraPosition, positionWorld,
+  luminance, normalView, positionView, abs, pow, time, sin, mix,
+} from 'three/tsl';
+import { placeModel } from '../core/assets.js';
+import { assetUrl } from '../core/paths.js';
+import { t, onLanguage } from '../core/text.js';
+
+const dt60 = (v, d) => 1 - Math.exp(-v * d), clamp = T.MathUtils.clamp;
+// Glb node names reach three sanitized (spaces → _ , ':' removed); the original is in userData.name.
+const nodeBy = (root, name) => { let f = null; root.traverse(o => { if (!f && (o.userData?.name === name || o.name === name)) f = o; }); return f; };
+const yawOf = (q) => new T.Euler().setFromQuaternion(q, 'YXZ').y;
+
+// Clip names in models/sedan.glb (Stern Soviet Sedan v8, with the Winter Sentinel rig inside).
+const CLIP = { entry: '01', idle: '02', left: '03', right: '04', drift: '05', impact: '06', move: '07', exit: '08' };
+const ENTRY_HANDOFF = 4.3; // the clip's own drive-away starts at 4.43 s: the player drives from here
+
+export function createGame({ scene, camera, renderer, lighting, ui, input, flow, tuning, state, audio }) {
+  // Phones: lighter reflection, no shadow map, fewer motes; the touch stick and buttons drive it all.
+  const phone = matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 600;
+  // ───────────────────────── light & look: cold moonlit night, warm practicals ─────────────────────────
+  lighting.setTime('night');
+  lighting.setEnvironment({ sky: false, sun: false, fog: false, background: new T.Color('#050c15'), exposure: 1.05 });
+  lighting.setGrade?.('film');
+  lighting.setLens?.({ vignette: true, bloom: 1, grain: !phone });
+  scene.fog = new T.FogExp2('#0b1724', 0.0085);
+  scene.add(new T.HemisphereLight('#9cc4ff', '#2a2230', 1.15));
+  const moon = new T.DirectionalLight('#9ebcf2', 1.35); moon.position.set(-28, 30, -12); scene.add(moon);
+  camera.fov = 52; camera.updateProjectionMatrix();
+
+  const mk = (g, mat, x, y, z, parent = scene) => { const m = new T.Mesh(g, mat); m.position.set(x, y, z); parent.add(m); return m; };
+
+  // ───────────────────────── the ice: user texture + planar reflection ─────────────────────────
+  const iceMap = new T.TextureLoader().load(assetUrl('textures/ice.jpg'));
+  iceMap.colorSpace = T.SRGBColorSpace; iceMap.wrapS = iceMap.wrapT = T.RepeatWrapping; iceMap.anisotropy = 8;
+  const iceUV = uv().mul(vec2(40, 40));
+  const iceSample = tsTexture(iceMap, iceUV);
+  const floor = new T.MeshStandardNodeMaterial({ roughness: 0.22, metalness: 0.08 });
+  floor.colorNode = iceSample.rgb.mul(vec3(0.72, 0.8, 0.92));
+  const frost = luminance(iceSample.rgb).mul(2.4).clamp(0, 1); // white cracks/frost scatter: less mirror
+  floor.roughnessNode = mix(float(0.12), float(0.6), frost);
+  const reflection = reflector({ resolutionScale: phone ? 0.3 : 0.5, bounces: false });
+  // A little of the crack pattern bends the reflection, like real black ice.
+  reflection.uvNode = reflection.uvNode.add(iceSample.rg.sub(0.15).mul(0.012));
+  const eye = normalize(cameraPosition.sub(positionWorld));
+  const fresnel = float(1).sub(eye.y.clamp(0, 1)).pow(4).mul(0.75).add(0.16);
+  floor.emissiveNode = reflection.rgb.mul(fresnel).mul(float(1).sub(frost.mul(0.75)));
+  const ground = mk(new T.PlaneGeometry(600, 600), floor, 0, -0.035, 100);
+  ground.rotation.x = -Math.PI / 2; ground.add(reflection.target);
+
+  // ───────────────────────── course ─────────────────────────
+  const ledMat = new T.MeshBasicMaterial({ color: new T.Color(0.45, 2.2, 2.0) });
+  const bank = new T.MeshStandardMaterial({ color: '#3d474f', roughness: 0.82 });
+  mk(new T.BoxGeometry(150, 0.55, 15), bank, 0, -0.23, 66);
+  for (const x of [-4.8, 4.8]) { mk(new T.BoxGeometry(0.26, 2.8, 0.3), ledMat, x, 1.38, 57); mk(new T.BoxGeometry(0.10, 0.016, 10), ledMat, x, 0.015, 57); }
+  for (let i = 0; i < 13; i++) mk(new T.BoxGeometry(0.1, 0.011, 1.1), ledMat, 0, 0.012, 22 + i * 2.5);
+  const gateLight = new T.PointLight('#6ff3e4', 18, 16, 2); gateLight.position.set(0, 2.4, 57); scene.add(gateLight);
+  const stones = new T.MeshStandardMaterial({ color: '#394653', roughness: 0.86 });
+  const warn = new T.MeshBasicMaterial({ color: new T.Color(1.6, 0.6, 0.25) });
+  const props = [];
+  for (const x of [-14, 14]) for (let z = 30; z < 56; z += 8) { const o = mk(new T.CylinderGeometry(0.45, 0.56, 0.68, 7), stones, x, 0.32, z); mk(new T.CylinderGeometry(0.36, 0.36, 0.04, 7), warn, x, 0.68, z); props.push(o); }
+  for (const [x, z] of [[-7, 16], [8, 27], [-6, 41]]) { const o = mk(new T.CylinderGeometry(0.45, 0.56, 0.68, 7), stones, x, 0.32, z); mk(new T.CylinderGeometry(0.36, 0.36, 0.04, 7), warn, x, 0.68, z); props.push(o); }
+  // Warm quay lamps: soft pools of amber that the ice mirrors.
+  const poleMat = new T.MeshStandardMaterial({ color: '#1c1f24', roughness: 0.5, metalness: 0.6 });
+  const bulbMat = new T.MeshBasicMaterial({ color: new T.Color(4.2, 2.1, 0.7) });
+  for (const x of [-36, -22, -11, 11, 22, 36]) {
+    mk(new T.CylinderGeometry(0.07, 0.1, 4.6, 8), poleMat, x, 2.3, 60.4);
+    mk(new T.SphereGeometry(0.22, 16, 10), bulbMat, x, 4.7, 60.4);
+    const l = new T.PointLight('#ffae5c', 95, 34, 2); l.position.set(x, 4.6, 60.4); scene.add(l);
+  }
+
+  // ───────────────────────── blue glow: drifting frost motes ─────────────────────────
+  const MOTES = phone ? 120 : 260;
+  const motes = new T.InstancedMesh(new T.IcosahedronGeometry(0.022, 0), new T.MeshBasicMaterial({ color: new T.Color(0.55, 1.5, 3.2), transparent: true, opacity: 0.9, depthWrite: false, blending: T.AdditiveBlending }), MOTES);
+  motes.frustumCulled = false; scene.add(motes);
+  const moteSeed = Array.from({ length: MOTES }, (_, i) => ({ x: Math.random() * 44 - 22, y: Math.random() * 3.2 + 0.08, z: Math.random() * 44 - 22, p: Math.random() * 6.28, s: 0.6 + Math.random() * 1.4 }));
+  const mm = new T.Matrix4(), mq = new T.Quaternion(), ms = new T.Vector3(), mp = new T.Vector3();
+  // A faint cyan ground haze that breathes along the route.
+  const hazeMat = new T.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending });
+  hazeMat.colorNode = vec3(0.12, 0.45, 0.6);
+  hazeMat.opacityNode = float(1).sub(uv().sub(0.5).length().mul(2)).clamp(0, 1).pow(2).mul(sin(time.mul(0.6)).mul(0.04).add(0.12));
+  const haze = mk(new T.PlaneGeometry(26, 70), hazeMat, 0, 0.03, 36); haze.rotation.x = -Math.PI / 2;
+
+  // A night sky that glows a little at the horizon, behind the city.
+  const skyMat = new T.MeshBasicNodeMaterial({ side: T.BackSide, depthWrite: false, fog: false });
+  const hy = normalize(positionWorld.sub(cameraPosition)).y;
+  skyMat.colorNode = mix(vec3(0.05, 0.088, 0.155), vec3(0.004, 0.009, 0.02), hy.clamp(0, 1).pow(0.45)).add(vec3(0.12, 0.07, 0.04).mul(float(1).sub(abs(hy).mul(9)).clamp(0, 1).pow(2)));
+  const sky = new T.Mesh(new T.SphereGeometry(1200, 32, 16), skyMat); sky.renderOrder = -1; scene.add(sky);
+
+  // ───────────────────────── the frozen city, very far across the river ─────────────────────────
+  const skyline = placeModel('models/skyline.glb', scene);
+  skyline.holder.position.set(0, 0, 265);
+  skyline.ready.then(({ model }) => {
+    // The model carries its own mirrored half under its horizon line: sink that half under the ice.
+    const box = new T.Box3().setFromObject(model); skyline.holder.position.y = -(box.max.y - box.min.y) / 2;
+    model.traverse(o => { if (!o.isMesh) return; const m = o.material = o.material.clone();
+      m.fog = false; m.metalness = 0.1; m.roughness = 0.85; m.color = new T.Color(0.55, 0.64, 0.82);
+      if (m.map) { m.emissiveMap = m.map; m.emissive = new T.Color(0.8, 0.7, 0.58); m.emissiveIntensity = 1.15; } o.castShadow = o.receiveShadow = false; });
+  });
+
+  // ───────────────────────── ice spray from the rear wheels ─────────────────────────
+  const SPRAY = phone ? 90 : 180;
+  const spray = new T.InstancedMesh(new T.IcosahedronGeometry(0.035, 0), new T.MeshBasicMaterial({ color: new T.Color(1.1, 1.5, 2.0), transparent: true, opacity: 0.85, depthWrite: false, blending: T.AdditiveBlending }), SPRAY);
+  spray.frustumCulled = false; scene.add(spray);
+  const sp = Array.from({ length: SPRAY }, () => ({ life: 0, x: 0, y: -9, z: 0, vx: 0, vy: 0, vz: 0 })); let spIdx = 0, spAcc = 0;
+  function emitSpray(rate, dt, sideSign) {
+    spAcc += rate * dt;
+    while (spAcc >= 1) { spAcc -= 1; const q = sp[spIdx = (spIdx + 1) % SPRAY]; const wsx = (Math.random() < 0.5 ? -0.75 : 0.75), c = Math.cos(a), sn = Math.sin(a);
+      q.x = x + wsx * c - 1.35 * sn; q.z = z - wsx * sn - 1.35 * c; q.y = 0.05; q.life = 0.5 + Math.random() * 0.5;
+      const out = (2 + Math.random() * 3) * sideSign; q.vx = out * c - (1 + Math.random() * 2) * sn + (Math.random() - 0.5); q.vz = -out * sn - (1 + Math.random() * 2) * c + (Math.random() - 0.5); q.vy = 1 + Math.random() * 2.2; }
+  }
+  const walkerFill = new T.PointLight('#bcd6ff', 5, 7, 2); walkerFill.position.set(0.6, 2.6, -1.2);
+
+  // ───────────────────────── the car (model + animations) ─────────────────────────
+  const car = placeModel('models/sedan.glb', scene);
+  // Lights live beside the model (placeModel swaps the holder's children when the file changes).
+  const carFx = new T.Group(); scene.add(carFx);
+  const beamMat = new T.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide });
+  const edge = abs(normalView.dot(normalize(positionView)));
+  beamMat.colorNode = vec3(1.0, 0.86, 0.66);
+  beamMat.opacityNode = pow(uv().y, float(2.2)).mul(pow(edge, float(1.6))).mul(0.16);
+  const heads = [];
+  for (const sx of [-0.62, 0.62]) {
+    const spot = new T.SpotLight('#ffe2b8', 420, 48, 0.5, 1, 1.7); // penumbra 1 = fully feathered edge
+    spot.position.set(sx, 0.68, 2.05); spot.target.position.set(sx * 1.6, -0.2, 16);
+    spot.castShadow = !phone && sx < 0; spot.shadow.mapSize.set(1024, 1024); spot.shadow.bias = -0.0004; spot.shadow.radius = 6;
+    carFx.add(spot, spot.target);
+    const beam = new T.Mesh(new T.ConeGeometry(2.2, 10, 28, 1, true), beamMat);
+    beam.position.set(sx, 0.62, 2.05 + 5); beam.rotation.x = -Math.PI / 2 + 0.07; beam.renderOrder = 3;
+    carFx.add(beam); heads.push(spot);
+  }
+  const glowSoft = new T.PointLight('#ffd7a3', 6, 7, 2); glowSoft.position.set(0, 0.5, 2.6); carFx.add(glowSoft);
+  const tail = new T.PointLight('#ff2a1a', 3, 7, 2); tail.position.set(0, 0.6, -2.4); carFx.add(tail);
+
+  let headBone, carModel, sedanRoot, senRoot, senBind, wheels = [], doorLocal = new T.Vector3(), carMixer, walkMixer, walkAction;
+  const A = {}; const tailMats = [];
+  const walker = new T.Group(); scene.add(walker); const walkerInner = new T.Group(); walker.add(walkerInner, walkerFill);
+
+  car.ready.then(({ model, animations }) => {
+    carModel = model;
+    sedanRoot = nodeBy(model, 'Sedan Motion Root'); senRoot = nodeBy(model, 'Winter Sentinel motion root');
+    if (!sedanRoot || !senRoot) return;
+    // Size and ground the car by its own body: the character standing outside would widen the box.
+    const hp = car.holder.position.clone(), hr = car.holder.rotation.y;
+    car.holder.position.set(0, 0, 0); car.holder.rotation.y = 0;
+    model.rotation.y = Math.PI / 2; model.scale.setScalar(1); model.position.set(0, 0, 0); car.holder.updateMatrixWorld(true);
+    let box = new T.Box3().setFromObject(sedanRoot); const s = 4.2 / box.getSize(new T.Vector3()).z;
+    model.scale.setScalar(s); car.holder.updateMatrixWorld(true); box = new T.Box3().setFromObject(sedanRoot);
+    const c = box.getCenter(new T.Vector3()); model.position.set(-c.x, -box.min.y, -c.z);
+    car.holder.position.copy(hp); car.holder.rotation.y = hr; model.updateMatrix();
+    headBone = nodeBy(model, 'mixamorig:Head');
+    senBind = { p: senRoot.position.clone(), q: senRoot.quaternion.clone(), s: senRoot.scale.clone() };
+    doorLocal.copy(senBind.p).applyMatrix4(model.matrix);
+    walkerInner.rotation.y = model.rotation.y; walkerInner.scale.copy(model.scale); walkerInner.position.y = model.position.y;
+    wheels = ['Left Front Wheel', 'Right Front Wheel', 'Left Rear Wheel', 'Right Rear Wheel'].map(n => nodeBy(model, n)).filter(Boolean);
+    // Lamps: make the lenses glow (own copies of the shared materials).
+    model.traverse(o => {
+      const n = o.userData?.name ?? o.name; if (!o.isMesh || !n) return;
+      if (/^Headlamp/.test(n)) { o.material = o.material.clone(); o.material.emissive = new T.Color('#ffe6c4'); o.material.emissiveIntensity = 6; }
+      if (/^Rear tail/.test(n)) { o.material = o.material.clone(); o.material.emissive = new T.Color('#ff2010'); o.material.emissiveIntensity = 1.6; tailMats.push(o.material); }
+    });
+    carMixer = new T.AnimationMixer(model);
+    for (const clip of animations) { const k = Object.entries(CLIP).find(([, p]) => clip.name.startsWith(p))?.[0]; if (k) A[k] = carMixer.clipAction(clip); }
+    for (const k of ['entry', 'drift', 'impact', 'exit']) if (A[k]) { A[k].setLoop(T.LoopOnce, 1); A[k].clampWhenFinished = true; }
+    startDriveActions();
+    if (mode === 'walk') toWalker(wx, wz, wheading);
+  });
+  // Walk cycle (same Mixamo rig as the Winter Sentinel) for when he is on foot.
+  const walkFile = placeModel('models/walk.glb', new T.Group());
+  Promise.all([car.ready, walkFile.ready]).then(([, { animations }]) => {
+    if (!senRoot || !animations?.length) return;
+    walkMixer = new T.AnimationMixer(senRoot); walkAction = walkMixer.clipAction(animations[0]);
+    if (mode === 'walk') walkAction.play();
+  });
+
+  function startDriveActions() {
+    if (!carMixer) return;
+    carMixer.stopAllAction();
+    for (const k of ['idle', 'move']) A[k]?.reset().play();
+    for (const k of ['left', 'right']) if (A[k]) { A[k].reset().play(); A[k].paused = true; A[k].setEffectiveWeight(0); }
+  }
+
+  // Root motion stays out: the game drives the car. Keep the body's roll/pitch/bounce from the clip
+  // and the character's pose relative to the car.
+  const Ms = new T.Matrix4(), Mn = new T.Matrix4(), Mr = new T.Matrix4(), qt = new T.Quaternion(), qs = new T.Quaternion(), v3 = new T.Vector3(), ONE = new T.Vector3(1, 1, 1);
+  function stripRootMotion() {
+    Ms.compose(sedanRoot.position, sedanRoot.quaternion, sedanRoot.scale);
+    const q = sedanRoot.quaternion; qt.set(0, q.y, 0, q.w).normalize(); qs.copy(q).multiply(qt.invert());
+    v3.set(0, sedanRoot.position.y, 0); Mr.compose(v3, qs, ONE);
+    if (senRoot.parent === carModel) {
+      Mn.compose(senRoot.position, senRoot.quaternion, senRoot.scale).premultiply(Ms.invert()).premultiply(Mr);
+      Mn.decompose(senRoot.position, senRoot.quaternion, senRoot.scale);
+    }
+    sedanRoot.position.copy(v3); sedanRoot.quaternion.copy(qs);
+  }
+
+  function toWalker(px, pz, heading) {
+    if (!senRoot) return;
+    walkerInner.add(senRoot);
+    senRoot.position.set(0, senBind.p.y, 0); senRoot.quaternion.copy(senBind.q); senRoot.scale.copy(senBind.s);
+    wx = px; wz = pz; wheading = heading; walker.position.set(wx, 0.007, wz); walker.rotation.y = wheading;
+    walkAction?.reset().play();
+  }
+  function toCar() {
+    if (!senRoot || !carModel) return;
+    carModel.add(senRoot); senRoot.position.copy(senBind.p); senRoot.quaternion.copy(senBind.q); senRoot.scale.copy(senBind.s);
+    walkAction?.stop();
+  }
+
+  // ───────────────────────── music ─────────────────────────
+  const theme = audio?.track?.('audio/ippolit.mp3', { volume: 0.6, loop: true, fade: 2.5 });
+  const startMusic = () => { theme?.play?.().catch?.(() => {}); };
+  addEventListener('pointerdown', startMusic, { once: true }); addEventListener('keydown', startMusic, { once: true });
+
+  // ───────────────────────── HUD ─────────────────────────
+  const hud = document.createElement('div'); hud.className = 'ib';
+  hud.innerHTML = `<style>.ib{color:#eef6fa;font:500 14px system-ui;text-shadow:0 2px 8px #001124}.ib header{position:absolute;top:max(18px,env(safe-area-inset-top));left:max(18px,env(safe-area-inset-left));padding:14px 18px;background:#06111ccc;border-left:3px solid #8decdf;border-radius:3px;backdrop-filter:blur(6px)}.ib small{font-size:10px;color:#88b4c4;letter-spacing:.23em}.ib h1{font-size:clamp(22px,4vw,36px);margin:1px 0 8px;letter-spacing:.17em;text-shadow:0 0 18px #59d8ff66}.ib p{margin:5px 0}.ib footer{position:absolute;bottom:max(25px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#06131dd0;padding:10px 20px;text-align:center;border-radius:5px;white-space:nowrap;backdrop-filter:blur(6px)}.ib b{color:#ffd49e;display:block;letter-spacing:.15em}.ib button{font:700 13px system-ui;background:#9ce8dd;color:#091d29;border:0;border-radius:3px;padding:8px 14px;margin-top:8px}.ib .song{position:absolute;right:max(18px,env(safe-area-inset-right));bottom:max(22px,env(safe-area-inset-bottom));font-size:11px;letter-spacing:.18em;color:#9fd8ff;opacity:.75}html[data-input=touch] .ib footer{bottom:205px}.ib [hidden]{display:none}
+.ib .title{position:absolute;inset:0}.ib .bar{position:absolute;left:0;right:0;height:11.5vh;background:#000;transition:height 1.2s cubic-bezier(.6,0,.2,1)}.ib .top{top:0}.ib .bot{bottom:0}
+.ib .title.gone .bar{height:0}.ib .title.gone .tt,.ib .title.gone .cap{opacity:0;transform:translateY(12px);pointer-events:none}
+.ib .fade{position:absolute;inset:0;background:#000;opacity:0;transition:opacity .45s}
+.ib .tt{position:absolute;left:0;right:0;bottom:calc(11.5vh + 18px);padding:0 4vw;text-align:center;transition:opacity 1s,transform 1s}
+.ib .tt small{font-size:clamp(9px,1.3vw,12px);letter-spacing:.45em;color:#9cc8dc;opacity:.8}
+.ib .tt h2{margin:.25em 0 .1em;font:600 clamp(24px,5vw,64px)/1.05 'Georgia','Times New Roman',serif;letter-spacing:.14em;color:#f4f1ea;text-shadow:0 0 28px #5fd2ff55,0 0 2px #fff,0 6px 30px #000}
+.ib .tt em{display:block;font:italic 400 clamp(13px,1.8vw,19px) Georgia,serif;letter-spacing:.3em;color:#ffcf96;margin-bottom:16px;text-shadow:0 0 14px #ff9a3c66}
+.ib .tt .go{font:700 clamp(12px,1.4vw,14px) system-ui;letter-spacing:.32em;padding:13px 30px;background:transparent;color:#e9fbff;border:1px solid #8de9ff99;border-radius:2px;box-shadow:0 0 24px #4fd6ff33,inset 0 0 18px #4fd6ff22;animation:pulse 2.4s ease-in-out infinite}
+.ib .tt .hint{font-size:10px;letter-spacing:.2em;color:#8aa9b8;margin-top:10px;opacity:.7}@media (max-width:600px){.ib header{padding:9px 12px}.ib h1{font-size:19px!important;margin-bottom:4px}.ib header .control{display:none}.ib header p{font-size:12px}.ib .tt small{letter-spacing:.25em}.ib .tt .hint{display:none}}
+.ib .cap{position:absolute;top:calc(11.5vh + 14px);left:4vw;font:500 11px system-ui;letter-spacing:.35em;color:#cfe8f5aa;transition:opacity 1s}
+@keyframes pulse{50%{box-shadow:0 0 40px #4fd6ff66,inset 0 0 26px #4fd6ff44;color:#fff}}
+.ib.attract header,.ib.attract footer{display:none}</style><header><small></small><h1></h1><p class="goal"></p><p class="control"></p><button class="hit"></button></header><footer><b></b><span></span></footer><div class="song hit"></div><section class="title"><i class="bar top"></i><i class="bar bot"></i><div class="fade"></div><div class="tt"><small>A FROZEN RIVER · A SOVIET SEDAN · ONE MAN</small><h2>THE FATE OF IPPOLIT</h2><em>( game in progress )</em><button class="hit go"></button><p class="hint"></p></div><div class="cap"></div></section>`;
+  ui.append(hud);
+  const $ = s => hud.querySelector(s);
+
+  // ───────────────────────── state ─────────────────────────
+  const s0 = state?.drive ?? {};
+  let x = s0.x ?? 0, z = s0.z ?? 4, a = s0.a ?? 0, vx = s0.vx ?? 0, vz = s0.vz ?? 0, wx = s0.wx ?? 0, wz = s0.wz ?? 0;
+  let mode = s0.walking ? 'walk' : 'drive', wheading = s0.wheading ?? 0, spin = 0, clock = 0, exitNote = 0, skid = 0, total = 0, shake = 0;
+  let steerS = 0, driftT = -1, impactT = -1, entryW = 0, cooldown = 0;
+  const get = (id, d) => tuning.get(id) ?? d;
+  const reset = () => {
+    x = 0; z = 4; a = 0; vx = vz = 0; wx = wz = 0; total = 0; spin = 0; driftT = impactT = -1; entryW = 0; shake = 0;
+    if (mode !== 'drive') toCar(); mode = 'drive'; startDriveActions();
+  };
+  const off = flow.on('restart', reset);
+  input.bind({ exit: ['KeyE', 'PadX'], reset: ['KeyR', 'PadY'], music: ['KeyM'], start: ['Enter', 'NumpadEnter'] });
+  function labels() {
+    $('small').textContent = t('game.tag'); $('h1').textContent = t('game.title');
+    $('.control').textContent = t(input.mode === 'touch' ? 'game.touch' : 'game.drive');
+    $('.song').textContent = t('game.song'); $('.go').textContent = t(input.mode === 'touch' ? 'game.taptodrive' : 'game.presstodrive'); $('.hint').textContent = t(input.mode === 'touch' ? 'game.touch' : 'game.drive');
+    touchFor(flow.state === 'ready');
+  }
+  let touchAttract;
+  function touchFor(att) {
+    if (touchAttract === att) return; touchAttract = att;
+    input.touch(att ? { move: false, look: false, buttons: [] } : { move: true, look: false, buttons: [{ action: 'action', label: t('game.brakekey') }, { action: 'exit', label: t('game.exit') }, { action: 'reset', label: t('game.reset') }] });
+  }
+  const lang = onLanguage(labels); labels();
+  $('button').onclick = () => flow.restart();
+  $('.go').onclick = () => { startMusic(); flow.restart(); };
+  $('.title').onclick = (e) => { if (flow.state === 'ready') { startMusic(); flow.restart(); } };
+  let attractT = /shot2/.test(location.search) ? 6.6 : 0, shot = -1;
+  const ORBIT = { cx: -6, cz: 22, r: 8.5 };
+  $('.song').onclick = () => audio?.toggleMute?.();
+
+  const target = new T.Vector3(), look = new T.Vector3(), p = new T.Vector3(), tmp = new T.Vector3(), tq = new T.Quaternion();
+  camera.position.set(x, 4.5, z - 10); camera.lookAt(x, 1, z + 7);
+  const axisZ = new T.Vector3(0, 0, 1), yawAxis = new T.Vector3(0, 1, 0), q1 = new T.Quaternion(), q2 = new T.Quaternion();
+  const doorWorld = () => tmp.copy(doorLocal).applyAxisAngle(yawAxis, a).add(v3.set(x, 0, z));
+  function near() { const d = doorWorld(); return Math.hypot(wx - d.x, wz - d.z) < 3.5; }
+
+  function oneShotWeight(tt, dur, fadeIn = 0.25, fadeOut = 0.5) { if (tt < 0) return 0; return clamp(Math.min(tt / fadeIn, (dur - tt) / fadeOut), 0, 1); }
+
+  function update(dt) {
+    dt = Math.min(dt, 0.06); clock += dt;
+    if (input.pressed('reset')) flow.restart();
+    if (input.pressed('music')) audio?.toggleMute?.();
+    const playing = flow.state === 'playing';
+    const attract = flow.state === 'ready';
+    hud.classList.toggle('attract', attract); touchFor(attract); $('.title').classList.toggle('gone', !attract); $('.title').classList.toggle('hit', attract);
+    if (attract && (input.pressed('exit') || input.pressed('action') || input.pressed('start'))) { startMusic(); flow.restart(); }
+    const v = input.vector(), brake = input.down('action');
+    let speed = Math.hypot(vx, vz);
+    const ready = !!(carMixer && senRoot);
+
+    if (playing) {
+      if (input.pressed('exit')) {
+        if (mode === 'walk' && near()) mode = ready ? 'approach' : 'drive';
+        else if (mode === 'drive' && speed < 0.68) {
+          vx = vz = 0;
+          if (ready && A.exit) { carMixer.stopAllAction(); A.exit.reset().play(); mode = 'exiting'; driftT = impactT = -1; }
+          else { mode = 'walk'; wx = x + 2.1 * Math.cos(a); wz = z - 2.1 * Math.sin(a); wheading = a; }
+        } else if (mode === 'drive') exitNote = 1.4;
+      }
+      if (mode === 'walk') {
+        const c = Math.cos(a), d = Math.sin(a); const dx = -c * v.x + d * v.y, dz = d * v.x + c * v.y;
+        wx += dx * 4 * dt; wz += dz * 4 * dt; if (v.x || v.y) wheading = Math.atan2(dx, dz);
+        wx = clamp(wx, -56, 56); wz = clamp(wz, -27, 62);
+      } else if (mode === 'approach') {
+        const door = doorWorld(); const dx = door.x - wx, dz = door.z - wz, dist = Math.hypot(dx, dz);
+        const step = Math.min(dist, 3.4 * dt); if (dist > 1e-4) { wx += dx / dist * step; wz += dz / dist * step; }
+        const want = dist > 0.5 ? Math.atan2(dx, dz) : a;
+        wheading += Math.atan2(Math.sin(want - wheading), Math.cos(want - wheading)) * dt60(10, dt);
+        if (dist < 0.03) { toCar(); carMixer.stopAllAction(); A.entry.reset().play(); mode = 'entering'; }
+      } else if (mode === 'drive') {
+        const acc = get('drive.accel', 17), top = get('drive.speed', 31), br = get('drive.brake', 1.85), grip = get('drive.grip', 0.82);
+        const gas = Math.max(0, v.y), reverse = Math.max(0, -v.y), steer = v.x;
+        a -= steer * get('drive.turn', 1.43) * Math.min(1, speed * 0.18 + (gas + reverse) * 0.47) * dt;
+        const fx = Math.sin(a), fz = Math.cos(a), rx = fz, rz = -fx;
+        let forward = vx * fx + vz * fz, side = vx * rx + vz * rz;
+        forward += (gas - reverse * 0.48) * acc * dt;
+        const creep = (gas + reverse) * Math.max(0.75, Math.abs(forward) * 0.16); side += (0.32 + Math.sin(clock * 1.3) * 0.09) * creep * dt;
+        side *= Math.exp(-grip * dt); forward *= Math.exp(-(brake ? br + 0.36 : 0.40) * dt); if (brake) side *= Math.exp(-br * dt);
+        if (brake && !gas && !reverse && Math.hypot(forward, side) < 0.62) { forward = 0; side = 0; }
+        if (!gas && !reverse && Math.abs(forward) + Math.abs(side) < 0.12) { forward = 0; side = 0; }
+        speed = Math.hypot(forward, side); if (speed > top) { forward *= top / speed; side *= top / speed; }
+        vx = forward * fx + side * rx; vz = forward * fz + side * rz;
+        x += vx * dt; z += vz * dt; spin += forward * dt / 0.315; skid = Math.abs(side); total += speed * dt;
+        // Bollards: bounce off, and a hard hit plays the side impact.
+        for (const o of props) {
+          const ox = x - o.position.x, oz = z - o.position.z, dd = Math.hypot(ox, oz), R = 1.75;
+          if (dd < R && dd > 1e-4) {
+            const nx = ox / dd, nz = oz / dd; x += nx * (R - dd); z += nz * (R - dd);
+            const vn = vx * nx + vz * nz;
+            if (vn < 0) { vx -= 1.55 * vn * nx; vz -= 1.55 * vn * nz; if (-vn > 2 && ready && A.impact) { A.drift?.stop(); driftT = -1; A.impact.reset().play(); impactT = 0; } shake = Math.min(1, -vn / 7); }
+          }
+        }
+        cooldown -= dt;
+        if (ready && A.drift && driftT < 0 && impactT < 0 && cooldown <= 0 && skid > 2.6 && speed > 5) { A.drift.reset().play(); driftT = 0; cooldown = 4; }
+        if (z >= 58 && Math.abs(x) < 4.65) flow.end({ win: true }); else if (Math.abs(x) > 58 || z < -30 || z > 58.9) flow.end({ win: false });
+      }
+    }
+
+    // ── title screen: a two-shot loop. 1: push in on Ippolit at the wheel. 2: endless drifting donuts.
+    let shotCam = null;
+    if (attract && mode === 'drive') {
+      attractT += dt; const LOOP = 17, tt = attractT % LOOP, nshot = tt < 6.5 ? 0 : 1;
+      const cutIn = tt < 0.5 || (tt > 6.5 && tt < 7) , cutOut = tt > 6.1 && tt < 6.5 || tt > LOOP - 0.4;
+      $('.fade').style.opacity = cutOut ? 1 : 0; if (nshot !== shot) { shot = nshot; $('.cap').textContent = t(shot ? 'game.cap2' : 'game.cap1'); }
+      if (shot === 0) { x = 0; z = 4; a = 0.25; vx = vz = 0; driftT = -1; }
+      else {
+        const th = (tt - 6.5) * 1.55, slip = 0.95; // spinning around the centre, nose tucked in
+        x = ORBIT.cx + Math.sin(th) * ORBIT.r; z = ORBIT.cz + Math.cos(th) * ORBIT.r;
+        const tang = th + Math.PI / 2; vx = Math.sin(tang) * ORBIT.r * 1.55; vz = Math.cos(tang) * ORBIT.r * 1.55; a = tang + slip; spin += 30 * dt; skid = 8;
+        if (carMixer && A.drift && driftT < 0) { A.drift.reset().play(); A.drift.setLoop(T.LoopRepeat, Infinity); driftT = 0.3; }
+      }
+      if (shot === 0 && carMixer && A.drift && driftT < 0) { A.drift.stop(); A.drift.setLoop(T.LoopOnce, 1); }
+      shotCam = tt;
+    } else if (!attract) { attractT = 0; shot = -1; }
+
+    // ── animation ──
+    speed = Math.hypot(vx, vz);
+    if (ready && mode !== 'walk' && mode !== 'approach') {
+      if (mode === 'exiting') {
+        if (A.exit.time >= A.exit.getClip().duration - 0.001) {
+          carMixer.update(0); stripRootMotion(); senRoot.updateMatrixWorld(true);
+          const wp = senRoot.getWorldPosition(new T.Vector3());
+          const heading = a + yawOf(senRoot.quaternion) - yawOf(senBind.q);
+          toWalker(wp.x, wp.z, heading); mode = 'walk'; carMixer.stopAllAction();
+        }
+      } else if (mode === 'entering') {
+        if (A.entry.time >= ENTRY_HANDOFF) { A.entry.paused = true; mode = 'drive'; entryW = 1; for (const k of ['idle', 'move']) A[k]?.reset().play(); for (const k of ['left', 'right']) if (A[k]) { A[k].reset().play(); A[k].paused = true; } }
+      }
+      if (mode === 'drive') {
+        steerS += ((playing ? v.x : attract ? Math.sin(clock * 2.6) * 0.95 + Math.sin(clock * 6.1) * 0.25 : 0) - steerS) * dt60(attract ? 9 : 5, dt);
+        if (driftT >= 0) { driftT += dt; if (attract) driftT = 0.5; else if (driftT >= A.drift.getClip().duration) { A.drift.stop(); driftT = -1; } }
+        if (impactT >= 0) { impactT += dt; if (impactT >= A.impact.getClip().duration) { A.impact.stop(); impactT = -1; } }
+        if (entryW > 0) { entryW = Math.max(0, entryW - dt / 0.45); A.entry.setEffectiveWeight(entryW); if (!entryW) A.entry.stop(); }
+        const dW = driftT >= 0 ? oneShotWeight(driftT, A.drift.getClip().duration) * (speed > 1.5 ? 1 : 0.4) : 0;
+        const iW = impactT >= 0 ? oneShotWeight(impactT, A.impact.getClip().duration, 0.08, 0.5) : 0;
+        A.drift && A.drift.setEffectiveWeight(dW); A.impact && A.impact.setEffectiveWeight(iW);
+        const shot = Math.min(1, Math.max(dW, iW) + entryW);
+        const st = Math.abs(steerS), sw = Math.min(1, st * 1.4) * (1 - shot);
+        for (const [k, on] of [['left', steerS < 0], ['right', steerS > 0]]) if (A[k]) { A[k].time = 0.15 + 1.25 * Math.min(1, st); A[k].setEffectiveWeight(on ? sw : 0); }
+        const base = Math.max(0, 1 - sw - shot), m = clamp(speed / 5, 0, 1);
+        A.idle?.setEffectiveWeight(base * (1 - m)); A.move?.setEffectiveWeight(base * m);
+      }
+      carMixer.update(mode === 'drive' ? dt * (0.8 + clamp(speed / 12, 0, 0.6)) : dt);
+      stripRootMotion();
+    }
+    if (walkMixer && (mode === 'walk' || mode === 'approach')) {
+      const moving = mode === 'approach' || v.x || v.y; walkAction.paused = !moving; walkMixer.update(dt * 1.34);
+    }
+
+    // ── place things ──
+    exitNote = Math.max(0, exitNote - dt);
+    car.holder.position.set(x, 0.007, z); car.holder.rotation.y = a;
+    carFx.position.copy(car.holder.position); carFx.rotation.y = a;
+    if (mode === 'drive' && wheels.length) for (let i = 0; i < wheels.length; i++) wheels[i].quaternion.copy(q1.setFromAxisAngle(yawAxis, i < 2 ? -steerS * 0.34 : 0)).multiply(q2.setFromAxisAngle(axisZ, spin));
+    const onFoot = mode === 'walk' || mode === 'approach';
+    walker.visible = onFoot || !senRoot; walker.position.set(wx, 0.007, wz); walker.rotation.y = wheading;
+    // lights: headlights on while someone is at the wheel, brake lamps brighten
+    const lit = mode === 'drive' || mode === 'entering' ? 1 : 0.15;
+    for (const h of heads) h.intensity += (420 * lit - h.intensity) * dt60(6, dt);
+    const braking = brake && mode === 'drive';
+    tail.intensity = braking ? 9 : 2.5; for (const m of tailMats) m.emissiveIntensity = braking ? 5 : 1.6;
+    ledMat.color.setRGB(0.45, 2.0 + Math.sin(clock * 2.2) * 0.5, 1.8 + Math.sin(clock * 2.2) * 0.45);
+    gateLight.intensity = 16 + Math.sin(clock * 2.2) * 5;
+
+    // motes drift around the camera
+    const cx0 = camera.position.x, cz0 = camera.position.z;
+    for (let i = 0; i < MOTES; i++) {
+      const m = moteSeed[i];
+      m.x += (0.35 + Math.sin(clock * 0.3 + m.p) * 0.25) * dt * m.s; m.z += Math.cos(clock * 0.21 + m.p) * 0.18 * dt * m.s; m.y += Math.sin(clock * 0.8 + m.p * 3) * 0.05 * dt;
+      let px = ((m.x - cx0) % 44 + 66) % 44 - 22 + cx0, pz = ((m.z - cz0) % 44 + 66) % 44 - 22 + cz0;
+      const tw = 0.55 + 0.45 * Math.sin(clock * 2.3 * m.s + m.p);
+      mm.compose(mp.set(px, m.y, pz), mq, ms.setScalar(tw * m.s)); motes.setMatrixAt(i, mm);
+    }
+    motes.instanceMatrix.needsUpdate = true;
+
+    // ── spray ──
+    if ((mode === 'drive' && (playing || attract)) && (skid > 2.2 && speed > 3)) emitSpray(Math.min(160, skid * 22), dt, attract ? -1 : (vx * Math.cos(a) - vz * Math.sin(a)) > 0 ? 1 : -1);
+    for (let i = 0; i < SPRAY; i++) { const q = sp[i]; if (q.life > 0) { q.life -= dt; q.vy -= 9 * dt; q.x += q.vx * dt; q.y = Math.max(0.02, q.y + q.vy * dt); q.z += q.vz * dt; q.vx *= 0.97; q.vz *= 0.97; }
+      mm.compose(mp.set(q.x, q.life > 0 ? q.y : -50, q.z), mq, ms.setScalar(Math.max(0.01, q.life * 1.6))); spray.setMatrixAt(i, mm); }
+    spray.instanceMatrix.needsUpdate = true;
+
+    // ── camera ──
+    let heading = a; if (mode === 'drive' && speed > 2) { const vel = Math.atan2(vx, vz); heading = a + Math.atan2(Math.sin(vel - a), Math.cos(vel - a)) * 0.48; }
+    const cx = onFoot ? wx : x, cz = onFoot ? wz : z;
+    const close = onFoot || mode === 'exiting' || mode === 'entering';
+    const back = onFoot ? 5.2 : close ? 6.4 : 9.3;
+    target.set(cx - Math.sin(heading) * back, onFoot ? 3.1 : close ? 3.0 : 4.0, cz - Math.cos(heading) * back);
+    if (close && !onFoot) target.x += Math.cos(a) * 3.2, target.z -= Math.sin(a) * 3.2; // swing to the driver's side
+    camera.position.lerp(target, dt60(onFoot ? 4.9 : 3.6, dt));
+    shake = Math.max(0, shake - dt * 2.2);
+    if (shake) camera.position.add(tmp.set((Math.random() - 0.5) * shake * 0.35, (Math.random() - 0.5) * shake * 0.25, 0));
+    p.set(cx + Math.sin(heading) * 3.3, onFoot ? 1.1 : 0.94, cz + Math.cos(heading) * 3.3); look.lerp(p, dt60(7, dt)); camera.lookAt(look);
+    if (shotCam !== null) {
+      const tt = shotCam; car.holder.updateMatrixWorld(true);
+      const head = headBone ? headBone.getWorldPosition(new T.Vector3()) : new T.Vector3(x, 1.1, z);
+      if (shot === 0) {
+        const k = T.MathUtils.smootherstep(tt / 6.5, 0, 1), side = new T.Vector3(Math.cos(a), 0, -Math.sin(a)), fwd = new T.Vector3(Math.sin(a), 0, Math.cos(a));
+        if (doorLocal.x < 0) side.negate();
+        camera.position.copy(head).addScaledVector(side, T.MathUtils.lerp(7.5, 1.35, k)).addScaledVector(fwd, T.MathUtils.lerp(3.2, 0.55, k)); camera.position.y += T.MathUtils.lerp(0.9, 0.05, k);
+        camera.position.y += Math.sin(clock * 0.9) * 0.02; camera.lookAt(head.x, head.y - 0.04, head.z);
+        camera.fov = T.MathUtils.lerp(46, 30, k);
+      } else {
+        const th = (tt - 6.5) * 1.55 - 0.6, R2 = ORBIT.r + 4.2;
+        camera.position.set(ORBIT.cx + Math.sin(th) * R2, 1.25 + Math.sin(tt * 0.7) * 0.3, ORBIT.cz + Math.cos(th) * R2);
+        camera.position.x += Math.sin(clock * 3.1) * 0.05; camera.position.y += Math.sin(clock * 4.3) * 0.04;
+        camera.lookAt(x, 0.75, z); camera.fov = 44;
+      }
+      camera.updateProjectionMatrix(); look.set(x, 0.94, z);
+    } else if (camera.fov !== 52) { camera.fov = 52; camera.updateProjectionMatrix(); }
+
+    sky.position.copy(camera.position);
+
+    // ── HUD ──
+    const end = flow.state === 'over';
+    $('.goal').textContent = t(end ? (flow.result?.win ? 'game.safe' : 'game.lost') : 'game.goal');
+    $('button').hidden = flow.state === 'playing' || flow.state === 'paused';
+    $('button').textContent = t(end ? 'game.retry' : 'game.enter');
+    $('footer b').textContent = t(mode === 'exiting' ? 'game.exiting' : mode === 'entering' || mode === 'approach' ? 'game.entering' : onFoot ? (near() ? (input.mode === 'touch' ? 'game.neartouch' : 'game.near') : 'game.walk') : exitNote ? 'game.brake' : driftT >= 0 ? 'game.drift' : impactT >= 0 ? 'game.hit' : speed < 0.18 ? (input.mode === 'touch' ? 'game.stoptouch' : 'game.stop') : 'game.drift');
+    $('footer span').textContent = t('game.speed', { n: Math.round(speed * 3.6) });
+  }
+
+  update(0.016);
+  return {
+    update,
+    save() {
+      const walking = mode === 'walk' || mode === 'approach';
+      return { drive: { x, z, a, vx, vz, wx, wz, wheading, walking }, check: { speed: Math.hypot(vx, vz), slide: skid, total, mode, carLoaded: !!carModel, clips: Object.keys(A) } };
+    },
+    dispose() {
+      off(); if (typeof lang === 'function') lang(); hud.remove(); theme?.stop?.();
+      removeEventListener('pointerdown', startMusic); removeEventListener('keydown', startMusic);
+      reflection.dispose?.(); scene.remove(carFx, walker, motes);
+    },
+  };
+}
