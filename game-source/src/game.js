@@ -117,7 +117,7 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
   const dash = new T.PointLight('#ffb070', 1.4, 2.2, 2); dash.position.set(0.35, 1.0, 0.55); carFx.add(dash);
   const tail = new T.PointLight('#ff2a1a', 3, 7, 2); tail.position.set(0, 0.6, -2.4); carFx.add(tail);
 
-  const WALK_SPEED = 0.9, RUN_SPEED = 1.7, TURN_RATE = 5.5; let walkSpeed = 0, walkTurn = 0;
+  const WALK_SPEED = 1.8, RUN_SPEED = 3.2, TURN_RATE = 2.6; let aboutFace = 0, wasBack = false, turnDir = 1; let walkSpeed = 0, walkTurn = 0;
   let steerWheel, standAction, walkW = 0, headBone, carModel, sedanRoot, senRoot, senBind, wheels = [], doorLocal = new T.Vector3(), carMixer, walkMixer, walkAction;
   const A = {}; const tailMats = [], headMats = [];
   const walker = new T.Group(); scene.add(walker); const walkerInner = new T.Group(); walker.add(walkerInner);
@@ -207,10 +207,11 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
 
   function toWalker(px, pz, heading) {
     if (!senRoot) return;
+    carMixer?.stopAllAction(); // stopping restores the clips' bound values: do it before placing him
     walkerInner.add(senRoot);
     senRoot.position.set(0, senBind.p.y, 0); senRoot.quaternion.copy(senBind.q); senRoot.scale.copy(senBind.s);
     wx = px; wz = pz; wheading = heading; walker.position.set(wx, 0.007, wz); walker.rotation.y = wheading;
-    walkAction?.reset().play(); standAction?.reset().play(); walkW = 0;
+    walkAction?.reset().play(); standAction?.reset().play(); walkW = 0; footYaw = heading; footOffset = Math.atan2(Math.sin(camYaw - heading), Math.cos(camYaw - heading)); aboutFace = 0;
   }
   function toCar() {
     if (!senRoot || !carModel) return;
@@ -274,7 +275,7 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
   const ORBIT = { cx: -6, cz: 22, r: 8.5 };
   $('.song').onclick = () => audio?.toggleMute?.();
 
-  let playT = 0, carOffset = 0, followYaw = 0, firstPerson = false, fpLook = 0, camPitch = 0.18, recenter = 0, wheadingTarget = null, headFront, headMesh, camYaw = 0, dragging = false, dragDX = 0, dragDY = 0, dragLast = null;
+  let footOffset = 0, footYaw = 0, playT = 0, carOffset = 0, followYaw = 0, firstPerson = false, fpLook = 0, camPitch = 0.18, recenter = 0, wheadingTarget = null, headFront, headMesh, camYaw = 0, dragging = false, dragDX = 0, dragDY = 0, dragLast = null;
   const canvas = renderer.domElement;
   const onDown = (e) => { if (e.pointerType !== 'mouse' || flow.state === 'ready') return; dragging = true; dragLast = [e.clientX, e.clientY]; };
   const onMove = (e) => { if (!dragging || e.pointerType !== 'mouse') return; dragDX += e.clientX - dragLast[0]; dragDY += e.clientY - dragLast[1]; dragLast = [e.clientX, e.clientY]; };
@@ -311,15 +312,15 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
         } else if (mode === 'drive') exitNote = 1.4;
       }
       if (mode === 'walk') {
-        // Move relative to the camera; turn at a human rate; pivot before walking off on sharp turns.
-        const c = Math.cos(camYaw), d = Math.sin(camYaw); const dx = -c * v.x + d * v.y, dz = d * v.x + c * v.y, mag = Math.min(1, Math.hypot(dx, dz));
-        let want = mag > 0.1 ? Math.atan2(dx, dz) : wheading;
-        if (firstPerson && wheadingTarget !== null) want = mag > 0.1 ? want : wheadingTarget;
-        const diff = Math.atan2(Math.sin(want - wheading), Math.cos(want - wheading));
-        wheading += clamp(diff, -TURN_RATE * dt, TURN_RATE * dt);
-        walkTurn = Math.abs(diff) > 0.05 ? Math.min(1, Math.abs(diff) * 2) : 0;
-        const along = Math.max(0, Math.cos(diff));
-        walkSpeed = mag > 0.1 ? (input.down('run') ? RUN_SPEED : WALK_SPEED) * mag * along * along : 0;
+        // Third-person walking: A/D turn him, W walks forward, S turns him round (then walks on if held).
+        const run = input.down('run');
+        if (v.y < -0.3 && !aboutFace && !wasBack) aboutFace = Math.PI;
+        wasBack = v.y < -0.3;
+        let turn = -v.x * TURN_RATE * dt;
+        if (aboutFace > 0) { const st = Math.min(aboutFace, 5.2 * dt); turn += (turnDir || 1) * st; aboutFace -= st; } else turnDir = v.x > 0 ? -1 : 1;
+        wheading += turn; walkTurn = Math.abs(turn) / Math.max(dt, 1e-4) > 0.3 ? 1 : 0;
+        const fwd = Math.max(0, aboutFace > 0 ? 0 : Math.max(v.y, -v.y));
+        walkSpeed = fwd > 0.1 ? (run ? RUN_SPEED : WALK_SPEED) * fwd : 0;
         wx += Math.sin(wheading) * walkSpeed * dt; wz += Math.cos(wheading) * walkSpeed * dt;
         // Solid car: an oriented box around the body (plus his own radius); he slides along its sides.
         { const fx = Math.sin(a), fz = Math.cos(a), rx = Math.cos(a), rz = -Math.sin(a), dx0 = wx - x, dz0 = wz - z;
@@ -389,7 +390,7 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
           carMixer.update(0); stripRootMotion(); senRoot.updateMatrixWorld(true);
           const wp = senRoot.getWorldPosition(new T.Vector3());
           const heading = a + yawOf(senRoot.quaternion) - yawOf(senBind.q);
-          toWalker(wp.x, wp.z, heading); mode = 'walk'; carMixer.stopAllAction();
+          carMixer.stopAllAction(); toWalker(wp.x, wp.z, heading); mode = 'walk';
         }
       } else if (mode === 'entering') {
         if (A.entry.time >= ENTRY_HANDOFF) { A.entry.paused = true; mode = 'drive'; entryW = 1; for (const k of ['idle', 'move']) A[k]?.reset().play(); for (const k of ['left', 'right']) if (A[k]) { A[k].reset().play(); A[k].paused = true; } }
@@ -413,7 +414,7 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
     }
     if (walkMixer && (mode === 'walk' || mode === 'approach')) {
       // Natural cadence: the clip at about its own pace for a walk, quicker for a brisk walk.
-      const stepRate = walkSpeed > 0.05 ? clamp(walkSpeed / 0.72, 0.85, 2.0) : walkTurn * 0.9;
+      const stepRate = walkSpeed > 0.05 ? (walkSpeed > WALK_SPEED + 0.1 ? 2.0 : 1.34) : walkTurn * 0.95;
       const moving = stepRate > 0.2; walkW += ((moving ? 1 : 0) - walkW) * dt60(9, dt);
       walkAction.setEffectiveWeight(standAction ? walkW : 1); standAction?.setEffectiveWeight(1 - walkW);
       walkAction.timeScale = Math.max(stepRate, 0.7); walkMixer.update(dt);
@@ -462,19 +463,21 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
     let headWorld = null;
     if (firstPerson && headFront && (mode === 'drive' || onFoot) && shotCam === null) {
       // Through his eyes. In the car, look around relative to the car; on foot, the view leads.
-      if (onFoot) camYaw += dYaw; else fpLook = clamp(fpLook + dYaw, -2.3, 2.3);
+      fpLook = clamp(fpLook + dYaw, -2.3, 2.3); if (onFoot && walkSpeed > 0.1) fpLook *= Math.exp(-3 * dt);
       camPitch = clamp(camPitch + dPitch, -1.1, 1.0);
-      const yaw = onFoot ? camYaw : a + fpLook;
+      const yaw = (onFoot ? wheading : a) + fpLook;
       headFront.updateWorldMatrix(true, false); headWorld = headFront.getWorldPosition(new T.Vector3());
       const dir = tmp.set(Math.sin(yaw) * Math.cos(camPitch), Math.sin(camPitch), Math.cos(yaw) * Math.cos(camPitch));
       camera.position.copy(headWorld).addScaledVector(dir, 0.09); camera.position.y += 0.02;
       camera.lookAt(camera.position.x + dir.x, camera.position.y + dir.y, camera.position.z + dir.z);
-      if (onFoot) wheadingTarget = camYaw;
       look.set(cx, 1, cz);
     } else {
       camPitch = clamp(camPitch + dPitch, -0.15, 1.1);
-      if (onFoot) { camYaw += dYaw; if (recenter > 0) { camYaw += Math.atan2(Math.sin(wheading - camYaw), Math.cos(wheading - camYaw)) * dt60(6, dt); recenter -= dt; } }
-      else {
+      if (onFoot) {
+        footOffset += dYaw; if (recenter > 0) { footOffset *= Math.exp(-6 * dt); recenter -= dt; }
+        footYaw += Math.atan2(Math.sin(wheading - footYaw), Math.cos(wheading - footYaw)) * dt60(aboutFace > 0 ? 2.5 : 4.5, dt);
+        camYaw = footYaw + footOffset;
+      } else {
         // In the car the camera rides with it, at whatever angle you dragged it to.
         carOffset += dYaw; if (recenter > 0) { carOffset *= Math.exp(-6 * dt); recenter -= dt; }
         let follow = a; if (mode === 'drive' && speed > 2) { const vel = Math.atan2(vx, vz); follow = a + Math.atan2(Math.sin(vel - a), Math.cos(vel - a)) * 0.45; }
@@ -523,7 +526,7 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
     $('footer span').textContent = t('game.speed', { n: Math.round(speed * 3.6) });
   }
 
-  if (/dbg/.test(location.search)) globalThis.__g = { get senRoot() { return senRoot; }, get walker() { return walker; }, get walkAction() { return walkAction; }, get walkMixer() { return walkMixer; }, toWalker: (...a) => toWalker(...a), setMode: (m) => (mode = m), T };
+  if (/dbg/.test(location.search)) globalThis.__g = { get senRoot() { return senRoot; }, get walker() { return walker; }, get walkAction() { return walkAction; }, get walkMixer() { return walkMixer; }, toWalker: (...a) => toWalker(...a), get st() { return { wx, wz, wheading, camYaw, footYaw, footOffset, x, z, a, mode, cam: camera.position.toArray(), look: look.toArray(), walker: walker.position.toArray(), sen: senRoot && senRoot.getWorldPosition(new T.Vector3()).toArray() }; }, setMode: (m) => (mode = m), T };
   update(0.016);
   return {
     update,
