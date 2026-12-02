@@ -220,11 +220,14 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
   }
 
   // ───────────────────────── music ─────────────────────────
-  const theme = audio?.track?.('audio/ippolit.mp3', { volume: 0.6, loop: true, fade: 2.5 });
-  let heard = false;
-  const startMusic = (e) => { if (e?.type) heard = true; theme?.play?.().catch?.(() => {}); };
-  addEventListener('pointerdown', startMusic, { once: true }); addEventListener('keydown', startMusic, { once: true });
-  startMusic(); // decodes now; sound begins with the browser's first allowed gesture
+  // Plays the moment the page opens wherever the browser allows sound; otherwise on the very first
+  // touch, click or key press anywhere (browsers block sound until then: no page can skip that).
+  const theme = new Audio(assetUrl('audio/ippolit.mp3')); theme.loop = true; theme.volume = 0.6; theme.preload = 'auto'; theme.autoplay = true;
+  const GESTURES = ['pointerdown', 'touchstart', 'touchend', 'mousedown', 'keydown', 'click'];
+  const startMusic = () => { if (!theme.paused) return; theme.play().then(() => GESTURES.forEach(g => removeEventListener(g, startMusic, true))).catch(() => {}); };
+  GESTURES.forEach(g => addEventListener(g, startMusic, { capture: true, passive: true }));
+  const toggleMusic = () => { theme.muted = !theme.muted; if (!theme.muted) startMusic(); };
+  startMusic();
 
   // ───────────────────────── HUD ─────────────────────────
   const hud = document.createElement('div'); hud.className = 'ib';
@@ -240,7 +243,7 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
 .ib .tt .hint{font-size:10px;letter-spacing:.2em;color:#8aa9b8;margin-top:10px;opacity:.7}@media (max-width:600px){.ib header{padding:9px 12px}.ib h1{font-size:19px!important;margin-bottom:4px}.ib header .control{display:none}.ib header p{font-size:12px}.ib .tt small{letter-spacing:.25em}.ib .tt .hint{display:none}}
 .ib .tap{position:absolute;top:calc(11.5vh + 12px);right:4vw;font:500 11px system-ui;letter-spacing:.25em;color:#ffcf96;opacity:.8;animation:pulse 2.4s infinite}.ib .tap.on{display:none}.ib .cap{position:absolute;top:calc(11.5vh + 14px);left:4vw;font:500 11px system-ui;letter-spacing:.35em;color:#cfe8f5aa;transition:opacity 1s}
 @keyframes pulse{50%{box-shadow:0 0 40px #4fd6ff66,inset 0 0 26px #4fd6ff44;color:#fff}}
-.ib.attract header,.ib.attract footer{display:none}</style><header><small></small><h1></h1><p class="goal"></p><p class="control"></p><button class="hit"></button></header><footer><b></b><span></span></footer><div class="song hit"></div><section class="title"><i class="bar top"></i><i class="bar bot"></i><div class="fade"></div><div class="tt"><small>A FROZEN RIVER · A SOVIET SEDAN · ONE MAN</small><h2>THE FATE OF IPPOLIT</h2><em>( game in progress )</em><button class="hit go"></button><p class="hint"></p></div><div class="tap">♪ tap anywhere for sound</div><div class="cap"></div></section>`;
+.ib.attract header,.ib.attract footer{display:none}</style><header><small></small><h1></h1><p class="goal"></p><p class="control"></p><button class="hit"></button></header><footer><b></b><span></span></footer><div class="song hit"></div><section class="title"><i class="bar top"></i><i class="bar bot"></i><div class="fade"></div><div class="tt"><small>A FROZEN RIVER · A SOVIET SEDAN · ONE MAN</small><h2>THE FATE OF IPPOLIT</h2><em>( game in progress )</em><button class="hit go"></button><p class="hint"></p></div><div class="cap"></div></section>`;
   ui.append(hud);
   const $ = s => hud.querySelector(s);
 
@@ -270,10 +273,10 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
   const lang = onLanguage(labels); labels();
   $('button').onclick = () => flow.restart();
   $('.go').onclick = () => { startMusic(); flow.restart(); };
-  $('.title').onclick = (e) => { startMusic(e); };
+  
   let attractT = /shot2/.test(location.search) ? 6.6 : /face/.test(location.search) ? 5.6 : 0, shot = -1;
   const ORBIT = { cx: -6, cz: 22, r: 8.5 };
-  $('.song').onclick = () => audio?.toggleMute?.();
+  $('.song').onclick = () => toggleMusic();
 
   let footOffset = 0, footYaw = 0, playT = 0, carOffset = 0, followYaw = 0, firstPerson = false, fpLook = 0, camPitch = 0.18, recenter = 0, wheadingTarget = null, headFront, headMesh, camYaw = 0, dragging = false, dragDX = 0, dragDY = 0, dragLast = null;
   const canvas = renderer.domElement;
@@ -292,10 +295,9 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
   function update(dt) {
     dt = Math.min(dt, 0.06); clock += dt;
     if (input.pressed('reset')) flow.restart();
-    if (input.pressed('music')) audio?.toggleMute?.();
+    if (input.pressed('music')) toggleMusic();
     const playing = flow.state === 'playing';
     const attract = flow.state === 'ready';
-    $('.tap').classList.toggle('on', heard);
     hud.classList.toggle('attract', attract); touchFor(attract); $('.title').classList.toggle('gone', !attract); $('.title').classList.toggle('hit', attract);
     if (attract && (input.pressed('exit') || input.pressed('action') || input.pressed('start'))) { startMusic(); flow.restart(); }
     const v = input.vector(), brake = input.down('action');
@@ -535,8 +537,8 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
       return { drive: { x, z, a, vx, vz, wx, wz, wheading, walking }, check: { speed: Math.hypot(vx, vz), slide: skid, total, mode, carLoaded: !!carModel, clips: Object.keys(A) } };
     },
     dispose() {
-      off(); if (typeof lang === 'function') lang(); hud.remove(); theme?.stop?.();
-      removeEventListener('pointerdown', startMusic); canvas.removeEventListener('pointerdown', onDown); removeEventListener('pointermove', onMove); removeEventListener('pointerup', onUp); removeEventListener('keydown', startMusic);
+      off(); if (typeof lang === 'function') lang(); hud.remove(); theme.pause(); theme.src = '';
+      GESTURES.forEach(g => removeEventListener(g, startMusic, true)); canvas.removeEventListener('pointerdown', onDown); removeEventListener('pointermove', onMove); removeEventListener('pointerup', onUp); removeEventListener('keydown', startMusic);
       reflection.dispose?.(); scene.remove(carFx, walker, motes, ring);
     },
   };
