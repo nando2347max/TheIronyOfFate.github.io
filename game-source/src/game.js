@@ -25,8 +25,8 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
   lighting.setGrade?.('film');
   lighting.setLens?.({ vignette: true, bloom: 1, grain: !phone });
   scene.fog = new T.FogExp2('#02060c', 0.006);
-  scene.add(new T.HemisphereLight('#6f8fc4', '#120e14', 0.38));
-  const moon = new T.DirectionalLight('#9ebcf2', 1.0); moon.position.set(-28, 30, -12); scene.add(moon);
+  scene.add(new T.HemisphereLight('#6f8fc4', '#120e14', 0.2));
+  const moon = new T.DirectionalLight('#9ebcf2', 0.45); moon.position.set(-28, 30, -12); scene.add(moon);
   camera.fov = 52; camera.updateProjectionMatrix();
 
   const mk = (g, mat, x, y, z, parent = scene) => { const m = new T.Mesh(g, mat); m.position.set(x, y, z); parent.add(m); return m; };
@@ -36,10 +36,11 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
   iceMap.colorSpace = T.SRGBColorSpace; iceMap.wrapS = iceMap.wrapT = T.RepeatWrapping; iceMap.anisotropy = 8;
   const iceUV = positionWorld.xz.div(15);
   const iceSample = tsTexture(iceMap, iceUV);
-  const floor = new T.MeshStandardNodeMaterial({ roughness: 0.22, metalness: 0.08 });
-  floor.colorNode = iceSample.rgb.mul(vec3(0.42, 0.48, 0.58));
+  const floor = new T.MeshStandardNodeMaterial({ roughness: 0.4, metalness: 0 });
+  // Bright enough to catch the headlights (so Ippolit's shadow shows as a gap in the beam); dark under the moon.
+  floor.colorNode = iceSample.rgb.mul(vec3(0.95, 1.0, 1.1)).add(vec3(0.03, 0.035, 0.045));
   const frost = luminance(iceSample.rgb).mul(2.4).clamp(0, 1); // white cracks/frost scatter: less mirror
-  floor.roughnessNode = mix(float(0.12), float(0.6), frost);
+  floor.roughnessNode = mix(float(0.32), float(0.8), frost);
   const reflection = reflector({ resolutionScale: phone ? 0.3 : 0.5, bounces: false });
   // A little of the crack pattern bends the reflection, like real black ice.
   reflection.uvNode = reflection.uvNode.add(iceSample.rg.sub(0.15).mul(0.012));
@@ -110,10 +111,10 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
   const car = placeModel('models/sedan.glb', scene);
   // Lights live beside the model (placeModel swaps the holder's children when the file changes).
   const carFx = new T.Group(); scene.add(carFx);
-  const HEAD_I = 620; const heads = [];
+  const HEAD_I = 380; const heads = [];
   for (const sx of [-0.62, 0.62]) {
     const spot = new T.SpotLight('#ffe2b8', HEAD_I, 80, 0.46, 0.85, 2); // penumbra 1 = fully feathered edge
-    spot.position.set(sx, 0.7, 0.55); spot.target.position.set(sx * 1.6, -0.2, 16); // origin inside the bonnet: no white-hot near field
+    spot.position.set(sx, 0.68, 2.08); spot.target.position.set(sx * 1.6, -0.2, 16); // at the lamp, in front of the wheels
     spot.castShadow = !phone || sx < 0; spot.shadow.mapSize.set(phone ? 1024 : 2048, phone ? 1024 : 2048); spot.shadow.bias = -0.0002; spot.shadow.normalBias = 0.02; spot.shadow.radius = 4; spot.shadow.camera.near = 0.2; spot.shadow.camera.far = 80;
     carFx.add(spot, spot.target);
     heads.push(spot); spot.intensity = 100;
@@ -144,13 +145,13 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
     senRoot.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
     senBind = { p: senRoot.position.clone(), q: senRoot.quaternion.clone(), s: senRoot.scale.clone() };
     doorLocal.copy(senBind.p).applyMatrix4(model.matrix);
-    walkerInner.rotation.y = model.rotation.y; walkerInner.scale.copy(model.scale); walkerInner.position.y = model.position.y;
+    walkerInner.rotation.y = model.rotation.y; walkerInner.scale.copy(model.scale); walkerInner.position.y = model.position.y - HIP_H; walkerTilt.position.y = HIP_H;
     steerWheel = nodeBy(model, 'Steering wheel rotation');
     wheels = ['Left Front Wheel', 'Right Front Wheel', 'Left Rear Wheel', 'Right Rear Wheel'].map(n => nodeBy(model, n)).filter(Boolean);
     // Lamps: make the lenses glow (own copies of the shared materials).
     model.traverse(o => {
       const n = o.userData?.name ?? o.name; if (!o.isMesh || !n) return;
-      if (/^Headlamp/.test(n)) { o.material = o.material.clone(); o.material.emissive = new T.Color('#ffe6c4'); o.material.emissiveIntensity = 2.6; headMats.push(o.material); }
+      if (/^Headlamp/.test(n)) { o.material = o.material.clone(); o.material.emissive = new T.Color('#ffe6c4'); o.material.emissiveIntensity = 1.3; headMats.push(o.material); }
       if (/^Rear tail/.test(n)) { o.material = o.material.clone(); o.material.emissive = new T.Color('#ff2010'); o.material.emissiveIntensity = 1.6; tailMats.push(o.material); }
     });
     carMixer = new T.AnimationMixer(model);
@@ -211,6 +212,17 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
     sedanRoot.position.copy(v3); sedanRoot.quaternion.copy(qs);
   }
 
+  // Extra bends on top of the animation: used for the fall, the slide and getting up.
+  const PB = {}, pq = new T.Quaternion(), AX = { x: new T.Vector3(1, 0, 0), y: new T.Vector3(0, 1, 0), z: new T.Vector3(0, 0, 1) };
+  function bone(n) { if (!(n in PB)) PB[n] = senRoot ? nodeBy(senRoot, 'mixamorig:' + n) : null; return PB[n]; }
+  function bend(n, axis, ang) { const b = bone(n); if (b && ang) b.quaternion.multiply(pq.setFromAxisAngle(AX[axis], ang)); }
+  function applyPose(p) {
+    bend('Spine', 'x', p.spine * 0.4); bend('Spine1', 'x', p.spine * 0.3); bend('Spine2', 'x', p.spine * 0.3); bend('Neck', 'x', p.neck || 0);
+    for (const [s, sg] of [['Left', 1], ['Right', -1]]) {
+      bend(s + 'UpLeg', 'x', p.hip); bend(s + 'Leg', 'x', p.knee); bend(s + 'Foot', 'x', p.ankle || 0);
+      bend(s + 'Arm', 'z', sg * p.armOut); bend(s + 'Arm', 'x', p.armFwd || 0); bend(s + 'ForeArm', 'z', sg * (p.elbow || 0));
+    }
+  }
   function toWalker(px, pz, heading) {
     if (!senRoot) return;
     carMixer?.stopAllAction(); // stopping restores the clips' bound values: do it before placing him
@@ -218,6 +230,30 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
     senRoot.position.set(0, senBind.p.y, 0); senRoot.quaternion.copy(senBind.q); senRoot.scale.copy(senBind.s);
     wx = px; wz = pz; wheading = heading; walker.position.set(wx, 0.007, wz); walker.rotation.y = wheading;
     walkAction?.reset().play(); standAction?.reset().play(); walkW = 0; 
+  }
+  // ── fall & get-up: key poses (body angle back from upright, hips height, joint bends) ──
+  const HIP_H = 0.74;
+  const KP = {
+    stand:  { th: 0,     hy: HIP_H, hip: 0,     knee: 0,   spine: 0,    armOut: 0,    elbow: 0,   neck: 0 },
+    flail:  { th: 0.7,   hy: 0.6,   hip: -0.55, knee: 0.7, spine: -0.25, armOut: 1.5, elbow: 0.5, neck: 0.45 },
+    lie:    { th: 1.5,   hy: 0.13,  hip: -0.12, knee: 0.3, spine: 0.05, armOut: 1.2,  elbow: 0.45, neck: 0.4 },
+    sit:    { th: 0.5,   hy: 0.15,  hip: -1.08, knee: 0.45, spine: 0.35, armOut: 0.35, elbow: 0.2, neck: 0.15 },
+    crouch: { th: -0.3,  hy: 0.44,  hip: -1.45, knee: 2.15, spine: 0.45, armOut: 0.3,  elbow: 0.3, neck: -0.1 },
+  };
+  const mixK = (a, b, k) => { const o = {}; for (const n in a) o[n] = a[n] + (b[n] - a[n]) * k; return o; };
+  const seq = (t, keys) => { for (let i = 0; i < keys.length - 1; i++) { const [t0, p0] = keys[i], [t1, p1] = keys[i + 1]; if (t <= t1) return mixK(KP[p0], KP[p1], T.MathUtils.smoothstep(t, t0, t1)); } return { ...KP[keys[keys.length - 1][1]] }; };
+  const GETUP = 1.75;
+  let body = KP.stand;
+  function bailPose() {
+    if (globalThis.__bodyKey) return (body = { ...KP[globalThis.__bodyKey] });
+    if (getUpT >= 0) body = seq(getUpT, [[0, 'lie'], [0.55, 'sit'], [1.05, 'crouch'], [GETUP, 'stand']]);
+    else if (bailT < 0.5) body = seq(bailT, [[0, 'stand'], [0.2, 'flail'], [0.5, 'lie']]);
+    else { body = { ...KP.lie }; body.armOut += Math.sin(bailT * 7) * 0.12; body.knee += Math.sin(bailT * 5) * 0.1; }
+    return body;
+  }
+  function applyBody() {
+    const b = mode === 'bail' ? body : KP.stand;
+    walkerTilt.rotation.x = -b.th; walkerTilt.position.y = b.hy;
   }
   function toCar() {
     if (!senRoot || !carModel) return;
@@ -260,7 +296,7 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
   let steerS = 0, driftT = -1, impactT = -1, entryW = 0, cooldown = 0;
   const get = (id, d) => tuning.get(id) ?? d;
   const reset = () => {
-    walkerTilt.rotation.x = 0; walkerTilt.position.y = 0; getUpT = -1; x = 0; z = 4; a = 0; vx = vz = 0; wx = wz = 0; total = 0; spin = 0; driftT = impactT = -1; entryW = 0; shake = 0;
+    walkerTilt.rotation.x = 0; walkerTilt.position.y = HIP_H; getUpT = -1; x = 0; z = 4; a = 0; vx = vz = 0; wx = wz = 0; total = 0; spin = 0; driftT = impactT = -1; entryW = 0; shake = 0;
     if (mode !== 'drive') toCar(); mode = 'drive'; startDriveActions(); camYaw = 0; camPitch = 0.18; fpLook = 0; carOffset = 0; followYaw = 0;
   };
   const off = flow.on('restart', reset);
@@ -329,14 +365,21 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
         // Push where you want him to go (relative to the camera); he turns that way and walks.
         const c = Math.cos(camYaw), d = Math.sin(camYaw);
         const dx = -c * v.x + d * v.y, dz = d * v.x + c * v.y, mag = Math.min(1, Math.hypot(dx, dz));
-        if (mag > 0.12) {
+        if (firstPerson) {
+          // First person: the view is his facing. W/S forward and back along it, A/D step sideways.
+          const fx = Math.sin(wheading), fz = Math.cos(wheading), sx = -Math.cos(wheading), sz = Math.sin(wheading);
+          const m = Math.min(1, Math.hypot(v.x, v.y)), sp = (input.down('run') ? RUN_SPEED : WALK_SPEED) * (v.y < 0 ? 0.6 : 1);
+          const mvx = (fx * v.y + sx * v.x), mvz = (fz * v.y + sz * v.x), ml = Math.hypot(mvx, mvz) || 1;
+          walkSpeed = m > 0.12 ? sp * m : 0; walkTurn = 0;
+          if (walkSpeed) { wx += mvx / ml * walkSpeed * dt; wz += mvz / ml * walkSpeed * dt; }
+        } else if (mag > 0.12) {
           const want = Math.atan2(dx, dz), diff = Math.atan2(Math.sin(want - wheading), Math.cos(want - wheading));
           wheading += clamp(diff, -TURN_RATE * dt, TURN_RATE * dt);
           const along = Math.max(0, Math.cos(diff)); // pivot first on a sharp turn, then walk
           walkSpeed = (input.down('run') ? RUN_SPEED : WALK_SPEED) * mag * along * along;
           walkTurn = Math.abs(diff) > 0.25 ? 1 : 0;
         } else { walkSpeed = 0; walkTurn = 0; }
-        wx += Math.sin(wheading) * walkSpeed * dt; wz += Math.cos(wheading) * walkSpeed * dt;
+        if (!firstPerson) { wx += Math.sin(wheading) * walkSpeed * dt; wz += Math.cos(wheading) * walkSpeed * dt; }
         // Solid car: an oriented box around the body (plus his own radius); he slides along its sides.
         { const fx = Math.sin(a), fz = Math.cos(a), rx = Math.cos(a), rz = -Math.sin(a), dx0 = wx - x, dz0 = wz - z;
           const u = dx0 * fx + dz0 * fz, w = dx0 * rx + dz0 * rz, HL = 2.12 + 0.28, HW = 0.86 + 0.28;
@@ -346,8 +389,19 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
           } }
         for (const o of props) { const ox = wx - o.position.x, oz = wz - o.position.z, dd = Math.hypot(ox, oz), Rr = 0.85; if (dd < Rr && dd > 1e-4) { wx += ox / dd * (Rr - dd); wz += oz / dd * (Rr - dd); } }
       } else if (mode === 'approach') {
-        const door = doorWorld(); const dx = door.x - wx, dz = door.z - wz, dist = Math.hypot(dx, dz);
-        const step = Math.min(dist, 1.3 * dt); walkSpeed = 1.3; if (dist > 1e-4) { wx += dx / dist * step; wz += dz / dist * step; }
+        // Walk round the car to the driver's door: via the nearest end if he is on the far side.
+        const door = doorWorld().clone(); const fx = Math.sin(a), fz = Math.cos(a), rx = Math.cos(a), rz = -Math.sin(a);
+        const u = (wx - x) * fx + (wz - z) * fz, w = (wx - x) * rx + (wz - z) * rz, ud = doorLocal.z, wd = doorLocal.x;
+        const HLc = 2.12 + 0.55, HWc = 0.86 + 0.5; let tgt = door, viaCorner = false;
+        if (Math.sign(w) !== Math.sign(wd)) {
+          const uc = (u >= 0 ? 1 : -1) * HLc;
+          const cu = Math.abs(u) < HLc - 0.05 ? uc : uc, cw = Math.abs(u) < HLc - 0.05 ? Math.sign(w || 1) * HWc : Math.sign(wd) * HWc;
+          tgt = tmp.set(x + fx * cu + rx * cw, 0, z + fz * cu + rz * cw).clone(); viaCorner = true;
+        } else if (Math.abs(u - ud) > 0.6 && Math.abs(w) < HWc - 0.1) {
+          tgt = tmp.set(x + fx * u + rx * Math.sign(wd) * HWc, 0, z + fz * u + rz * Math.sign(wd) * HWc).clone(); viaCorner = true;
+        }
+        const dx = tgt.x - wx, dz = tgt.z - wz, dist = viaCorner ? Math.hypot(dx, dz) + 1 : Math.hypot(dx, dz);
+        const dd = Math.hypot(dx, dz), step = Math.min(dd, 1.6 * dt); walkSpeed = 1.6; if (dd > 1e-4) { wx += dx / dd * step; wz += dz / dd * step; }
         const want = dist > 0.5 ? Math.atan2(dx, dz) : a;
         wheading += Math.atan2(Math.sin(want - wheading), Math.cos(want - wheading)) * dt60(10, dt);
         if (dist < 0.03) { followYaw = a; carOffset = Math.atan2(Math.sin(camYaw - a), Math.cos(camYaw - a)); toCar(); carMixer.stopAllAction(); A.entry.reset().play(); mode = 'entering'; }
@@ -359,7 +413,7 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
         if (bailT > 0.3 && bailT - dt <= 0.3) shake = Math.max(shake, 0.6);
         // fall (0–0.35 s), slide on his back, then get up once he has nearly stopped
         if (getUpT < 0 && bailT > 1.2 && bs < 0.35) getUpT = 0;
-        if (getUpT >= 0) { getUpT += dt; if (getUpT > 1.0) { mode = 'walk'; getUpT = -1; tiltK = 0; } }
+        if (getUpT >= 0) { getUpT += dt; if (getUpT > GETUP) { mode = 'walk'; getUpT = -1; body = KP.stand; } }
       } else if (mode === 'drive') {
         const acc = get('drive.accel', 30), top = get('drive.speed', 62), br = get('drive.brake', 1.85), grip = get('drive.grip', 0.82);
         const gas = Math.max(0, v.y), reverse = Math.max(0, -v.y), steer = v.x;
@@ -447,6 +501,8 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
       const moving = stepRate > 0.2; walkW += ((moving ? 1 : 0) - walkW) * dt60(9, dt);
       walkAction.setEffectiveWeight(standAction ? walkW : 1); standAction?.setEffectiveWeight(1 - walkW);
       walkAction.timeScale = Math.max(stepRate, 0.7); walkMixer.update(dt);
+      const pose = globalThis.__pose || (mode === 'bail' ? bailPose() : null);
+      if (pose) applyPose(pose);
     }
 
     // ── place things ──
@@ -457,13 +513,12 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
     if (steerWheel && (mode === 'drive')) steerWheel.quaternion.multiply(q1.setFromAxisAngle(steerAxis, -steerS * 1.9));
     const onFoot = mode === 'walk' || mode === 'approach' || mode === 'bail';
     walker.visible = onFoot || !senRoot; walker.position.set(wx, 0.007, wz); walker.rotation.y = wheading;
-    { const want = mode === 'bail' ? (getUpT >= 0 ? 1 - T.MathUtils.smoothstep(getUpT, 0.1, 0.95) : T.MathUtils.smoothstep(bailT, 0, 0.35)) : 0;
-      tiltK = want; walkerTilt.rotation.x = -Math.PI / 2 * 0.97 * tiltK; walkerTilt.position.y = 0.12 * tiltK; }
+    applyBody();
     // lights: headlights on while someone is at the wheel, brake lamps brighten
     const faceShot = attract && shot === 0, lit = faceShot ? 0.12 : 1; // the lamps stay on when he gets out
     for (const h of heads) h.intensity += (HEAD_I * lit - h.intensity) * dt60(6, dt);
     const braking = brake && mode === 'drive';
-    tail.intensity = braking ? 9 : 2.5; dash.intensity = faceShot ? 2.3 : firstPerson && !onFoot ? 0.25 : 1.4; for (const m of headMats) m.emissiveIntensity = faceShot ? 0.9 : 2.6; for (const m of tailMats) m.emissiveIntensity = braking ? 5 : 1.6;
+    tail.intensity = braking ? 9 : 2.5; dash.intensity = faceShot ? 2.3 : firstPerson && !onFoot ? 0.25 : 1.4; for (const m of headMats) m.emissiveIntensity = faceShot ? 0.6 : 1.3; for (const m of tailMats) m.emissiveIntensity = braking ? 5 : 1.6;
     ledMat.color.setRGB(0.45, 2.0 + Math.sin(clock * 2.2) * 0.5, 1.8 + Math.sin(clock * 2.2) * 0.45);
     gateLight.intensity = 16 + Math.sin(clock * 2.2) * 5;
 
@@ -494,7 +549,7 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
     let headWorld = null;
     if (firstPerson && headFront && (mode === 'drive' || onFoot) && shotCam === null) {
       // Through his eyes. In the car, look around relative to the car; on foot, the view leads.
-      fpLook = clamp(fpLook + dYaw, -2.3, 2.3); if (onFoot && walkSpeed > 0.1) fpLook *= Math.exp(-3 * dt);
+      if (onFoot) { wheading += dYaw; fpLook = 0; camYaw = wheading; } else fpLook = clamp(fpLook + dYaw, -2.3, 2.3);
       camPitch = clamp(camPitch + dPitch, -1.1, 1.0);
       const yaw = (onFoot ? wheading : a) + fpLook;
       headFront.updateWorldMatrix(true, false); headWorld = headFront.getWorldPosition(new T.Vector3());
@@ -542,6 +597,7 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
       camera.updateProjectionMatrix(); look.set(x, 0.94, z);
     } else { const f = (firstPerson ? 68 : 52) + (mode === 'drive' ? clamp(speed / 62, 0, 1) * (firstPerson ? 14 : 22) : 0); if (Math.abs(camera.fov - f) > 0.05) { camera.fov += (f - camera.fov) * dt60(3, dt); camera.updateProjectionMatrix(); } }
 
+    if (globalThis.__camOverride) { camera.position.fromArray(__camOverride[0]); camera.lookAt(...__camOverride[1]); }
     sky.position.copy(camera.position);
     ring.position.set(camera.position.x, 0, camera.position.z);
     ground.position.set(Math.round(camera.position.x / 15) * 15, -0.035, Math.round(camera.position.z / 15) * 15);
@@ -556,7 +612,7 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
     $('footer span').textContent = t('game.speed', { n: Math.round((mode === 'bail' ? Math.hypot(bvx, bvz) : onFoot ? walkSpeed : speed) * 3.6) });
   }
 
-  if (/dbg/.test(location.search)) globalThis.__g = { get senRoot() { return senRoot; }, get walker() { return walker; }, get walkAction() { return walkAction; }, get walkMixer() { return walkMixer; }, toWalker: (...a) => toWalker(...a), get st() { return { wx, wz, wheading, camYaw, footYaw, footOffset, x, z, a, mode, cam: camera.position.toArray(), look: look.toArray(), walker: walker.position.toArray(), sen: senRoot && senRoot.getWorldPosition(new T.Vector3()).toArray() }; }, setMode: (m) => (mode = m), T };
+  if (/dbg/.test(location.search)) globalThis.__g = { bone, get senRoot() { return senRoot; }, get walker() { return walker; }, get walkAction() { return walkAction; }, get walkMixer() { return walkMixer; }, toWalker: (...a) => toWalker(...a), renderer, scene, heads, ground, get st() { return { wx, wz, wheading, camYaw, footYaw, footOffset, x, z, a, mode, cam: camera.position.toArray(), look: look.toArray(), walker: walker.position.toArray(), sen: senRoot && senRoot.getWorldPosition(new T.Vector3()).toArray() }; }, setMode: (m) => (mode = m), T };
   update(0.016);
   return {
     update,

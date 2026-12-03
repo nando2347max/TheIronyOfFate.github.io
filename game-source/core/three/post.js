@@ -36,7 +36,7 @@ import {
 } from "three/tsl";
 
 /** The game's own bloom, kept from the template's earlier composer: subtle, for bright accents. */
-const BLOOM = { strength: 0.5, radius: 0.55, threshold: 1.0 };
+const BLOOM = { strength: 0.32, radius: 0.45, threshold: 1.25 };
 
 export function createPipeline(renderer, scene, camera, look) {
   const scenePass = pass(scene, camera);
