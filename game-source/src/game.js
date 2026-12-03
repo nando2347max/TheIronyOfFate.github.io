@@ -25,8 +25,8 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
   lighting.setGrade?.('film');
   lighting.setLens?.({ vignette: true, bloom: 1, grain: !phone });
   scene.fog = new T.FogExp2('#02060c', 0.006);
-  scene.add(new T.HemisphereLight('#6f8fc4', '#120e14', 0.2));
-  const moon = new T.DirectionalLight('#9ebcf2', 0.45); moon.position.set(-28, 30, -12); scene.add(moon);
+  scene.add(new T.HemisphereLight('#93a6c8', '#1a1410', 0.65));
+  const moon = new T.DirectionalLight('#9ebcf2', 0.95); moon.position.set(-28, 30, -12); scene.add(moon);
   camera.fov = 52; camera.updateProjectionMatrix();
 
   const mk = (g, mat, x, y, z, parent = scene) => { const m = new T.Mesh(g, mat); m.position.set(x, y, z); parent.add(m); return m; };
@@ -38,7 +38,7 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
   const iceSample = tsTexture(iceMap, iceUV);
   const floor = new T.MeshStandardNodeMaterial({ roughness: 0.4, metalness: 0 });
   // Bright enough to catch the headlights (so Ippolit's shadow shows as a gap in the beam); dark under the moon.
-  floor.colorNode = iceSample.rgb.mul(vec3(0.95, 1.0, 1.1)).add(vec3(0.03, 0.035, 0.045));
+  floor.colorNode = iceSample.rgb.mul(vec3(0.5, 0.54, 0.6)).add(vec3(0.012, 0.015, 0.02));
   const frost = luminance(iceSample.rgb).mul(2.4).clamp(0, 1); // white cracks/frost scatter: less mirror
   floor.roughnessNode = mix(float(0.32), float(0.8), frost);
   const reflection = reflector({ resolutionScale: phone ? 0.3 : 0.5, bounces: false });
@@ -111,7 +111,7 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
   const car = placeModel('models/sedan.glb', scene);
   // Lights live beside the model (placeModel swaps the holder's children when the file changes).
   const carFx = new T.Group(); scene.add(carFx);
-  const HEAD_I = 380; const heads = [];
+  const HEAD_I = 640; const heads = [];
   for (const sx of [-0.62, 0.62]) {
     const spot = new T.SpotLight('#ffe2b8', HEAD_I, 80, 0.46, 0.85, 2); // penumbra 1 = fully feathered edge
     spot.position.set(sx, 0.68, 2.08); spot.target.position.set(sx * 1.6, -0.2, 16); // at the lamp, in front of the wheels
@@ -121,12 +121,19 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
   }
   // The dashboard's own warm glow on Ippolit's face.
   const dash = new T.PointLight('#ffb070', 1.4, 2.2, 2); dash.position.set(0.35, 1.0, 0.55); carFx.add(dash);
-  const tail = new T.PointLight('#ff2a1a', 3, 7, 2); tail.position.set(0, 0.6, -2.4); carFx.add(tail);
+  // Rear lamps: red light from each tail lamp, shining back and down onto the ice.
+  const tails = [];
+  for (const sx of [-0.62, 0.62]) {
+    const tl = new T.SpotLight('#ff1e10', 20, 14, 1.05, 1, 2); tl.position.set(sx, 0.66, -2.16); tl.target.position.set(sx * 1.3, -0.3, -9);
+    carFx.add(tl, tl.target); tails.push(tl);
+  }
 
   const WALK_SPEED = 1.8, RUN_SPEED = 3.2, TURN_RATE = 7; let aboutFace = 0, wasBack = false, turnDir = 1; let walkSpeed = 0, walkTurn = 0;
   let steerWheel, standAction, walkW = 0, headBone, carModel, sedanRoot, senRoot, senBind, wheels = [], doorLocal = new T.Vector3(), carMixer, walkMixer, walkAction;
   const A = {}; const tailMats = [], headMats = [];
-  const walker = new T.Group(); scene.add(walker); const walkerTilt = new T.Group(); walker.add(walkerTilt); const walkerInner = new T.Group(); walkerTilt.add(walkerInner);
+  const walker = new T.Group(); scene.add(walker);
+  const himLight = new T.PointLight('#b9cdf0', 2.2, 4.5, 2); himLight.position.set(0.7, 2.4, -1.4); walker.add(himLight); /* soft fill so he is always readable */
+  const walkerTilt = new T.Group(); walker.add(walkerTilt); const walkerInner = new T.Group(); walkerTilt.add(walkerInner);
 
   car.ready.then(({ model, animations }) => {
     carModel = model;
@@ -141,6 +148,8 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
     const c = box.getCenter(new T.Vector3()); model.position.set(-c.x, -box.min.y, -c.z);
     car.holder.position.copy(hp); car.holder.rotation.y = hr; model.updateMatrix();
     sedanRoot.traverse(o => { if (o.isMesh) o.castShadow = false; });
+    const seenMats = new Set();
+    model.traverse(o => { if (!o.isMesh) return; for (const m of [o.material].flat()) { if (seenMats.has(m)) continue; seenMats.add(m); if (m.metalness > 0.3) m.metalness = 0.3; if (m.roughness < 0.3) m.roughness = 0.3; if (!m.transparent && o.parent && sedanRoot && m.color && !/glass|window|lamp|tail/i.test(o.userData?.name || o.name)) m.color.multiplyScalar(1.35); } });
     headBone = nodeBy(model, 'mixamorig:Head'); headFront = nodeBy(model, 'headfront');
     senRoot.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
     senBind = { p: senRoot.position.clone(), q: senRoot.quaternion.clone(), s: senRoot.scale.clone() };
@@ -165,21 +174,23 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
   Promise.all([car.ready, walkFile.ready]).then(([, { animations }]) => {
     if (!senRoot || !animations?.length) return;
     walkMixer = new T.AnimationMixer(senRoot); walkAction = walkMixer.clipAction(animations[0]);
-    const exitClip = A.exit?.getClip();
+    const exitClip = A.exit?.getClip(), entryClip = A.entry?.getClip();
     if (exitClip) {
       // A breathing, weight-shifting idle on his own standing pose (the exit clip's last frame).
-      const LEN = 4, FPS = 30, N = LEN * FPS + 1, times = Float32Array.from({ length: N }, (_, i) => i / FPS);
+      const LEN = 8, FPS = 30, N = LEN * FPS + 1, times = Float32Array.from({ length: N }, (_, i) => i / FPS);
       const W = (f) => Math.sin((f / LEN) * Math.PI * 2);
+      // Relaxed idle: breathing, a slow weight shift from leg to leg, a look around, arms hanging loose.
       const MOVES = {
-        mixamorigSpine: [[1, 0, 0], (t) => 0.018 * W(t * 2)], mixamorigSpine1: [[1, 0, 0], (t) => 0.022 * W(t * 2 + 0.3)],
-        mixamorigSpine2: [[1, 0, 0], (t) => 0.026 * W(t * 2 + 0.6)], mixamorigNeck: [[0, 1, 0], (t) => 0.07 * W(t + 0.15)],
-        mixamorigHead: [[0, 1, 0], (t) => 0.18 * W(t) * 0.9], mixamorigHips: [[0, 0, 1], (t) => 0.025 * W(t)],
-        mixamorigLeftArm: [[0, 0, 1], (t) => 0.035 * W(t * 2 + 0.5)], mixamorigRightArm: [[0, 0, 1], (t) => -0.035 * W(t * 2 + 0.8)],
-        mixamorigLeftForeArm: [[1, 0, 0], (t) => 0.04 * W(t + 0.2)], mixamorigRightForeArm: [[1, 0, 0], (t) => 0.04 * W(t + 0.7)],
+        mixamorigSpine: [[1, 0, 0], (t) => 0.025 * W(t * 4)], mixamorigSpine1: [[1, 0, 0], (t) => 0.03 * W(t * 4 + 0.3)],
+        mixamorigSpine2: [[1, 0, 0], (t) => 0.035 * W(t * 4 + 0.6)], mixamorigNeck: [[0, 1, 0], (t) => 0.12 * W(t + 0.15)],
+        mixamorigHead: [[0, 1, 0], (t) => 0.32 * W(t) * Math.abs(W(t * 0.5 + 0.1))], mixamorigHips: [[0, 0, 1], (t) => 0.045 * W(t * 2)],
+        mixamorigLeftUpLeg: [[0, 0, 1], (t) => -0.04 * W(t * 2)], mixamorigRightUpLeg: [[0, 0, 1], (t) => -0.04 * W(t * 2)],
+        mixamorigLeftArm: [[0, 0, 1], (t) => 0.05 * W(t * 4 + 0.5)], mixamorigRightArm: [[0, 0, 1], (t) => -0.05 * W(t * 4 + 0.8)],
+        mixamorigLeftForeArm: [[1, 0, 0], (t) => 0.06 * W(t * 2 + 0.2)], mixamorigRightForeArm: [[1, 0, 0], (t) => 0.06 * W(t * 2 + 0.7)],
       };
       const qb = new T.Quaternion(), qd = new T.Quaternion(), ax = new T.Vector3();
       const tracks = exitClip.tracks.filter(tr => tr.name.startsWith('mixamorig')).map(tr => {
-        const n = tr.getValueSize(), last = tr.values.slice(tr.values.length - n), [bone, prop] = tr.name.split('.');
+        const n = tr.getValueSize(), src = null, last = src ? src.values.slice(0, n) : tr.values.slice(tr.values.length - n), [bone, prop] = tr.name.split('.');
         const mv = prop === 'quaternion' && MOVES[bone];
         if (!mv) return new tr.constructor(tr.name, [0], last);
         const vals = new Float32Array(N * 4); qb.fromArray(last); ax.fromArray(mv[0]);
@@ -194,8 +205,8 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
   function startDriveActions() {
     if (!carMixer) return;
     carMixer.stopAllAction();
-    for (const k of ['idle', 'move']) A[k]?.reset().play();
-    for (const k of ['left', 'right']) if (A[k]) { A[k].reset().play(); A[k].paused = true; A[k].setEffectiveWeight(0); }
+    for (const k of ['idle', 'move']) A[k]?.reset().setEffectiveWeight(1).play();
+    for (const k of ['left', 'right']) if (A[k]) { A[k].reset().setEffectiveWeight(1).play(); A[k].paused = true; A[k].setEffectiveWeight(0); }
   }
 
   // Root motion stays out: the game drives the car. Keep the body's roll/pitch/bounce from the clip
@@ -229,7 +240,7 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
     walkerInner.add(senRoot);
     senRoot.position.set(0, senBind.p.y, 0); senRoot.quaternion.copy(senBind.q); senRoot.scale.copy(senBind.s);
     wx = px; wz = pz; wheading = heading; walker.position.set(wx, 0.007, wz); walker.rotation.y = wheading;
-    walkAction?.reset().play(); standAction?.reset().play(); walkW = 0; 
+    walkAction?.reset().setEffectiveWeight(1).play(); standAction?.reset().setEffectiveWeight(1).play(); walkW = 0; 
   }
   // ── fall & get-up: key poses (body angle back from upright, hips height, joint bends) ──
   const HIP_H = 0.74;
@@ -296,7 +307,7 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
   let steerS = 0, driftT = -1, impactT = -1, entryW = 0, cooldown = 0;
   const get = (id, d) => tuning.get(id) ?? d;
   const reset = () => {
-    walkerTilt.rotation.x = 0; walkerTilt.position.y = HIP_H; getUpT = -1; x = 0; z = 4; a = 0; vx = vz = 0; wx = wz = 0; total = 0; spin = 0; driftT = impactT = -1; entryW = 0; shake = 0;
+    walkerTilt.rotation.x = 0; walkerTilt.position.y = HIP_H; getUpT = -1; yawRate = 0; x = 0; z = 4; a = 0; vx = vz = 0; wx = wz = 0; total = 0; spin = 0; driftT = impactT = -1; entryW = 0; shake = 0;
     if (mode !== 'drive') toCar(); mode = 'drive'; startDriveActions(); camYaw = 0; camPitch = 0.18; fpLook = 0; carOffset = 0; followYaw = 0;
   };
   const off = flow.on('restart', reset);
@@ -320,7 +331,7 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
   const ORBIT = { cx: -6, cz: 22, r: 8.5 };
   $('.song').onclick = () => toggleMusic();
 
-  let bvx = 0, bvz = 0, bspin = 0, bailT = 0, getUpT = -1, tiltK = 0, footOffset = 0, footYaw = 0, playT = 0, carOffset = 0, followYaw = 0, firstPerson = false, fpLook = 0, camPitch = 0.18, recenter = 0, wheadingTarget = null, headFront, headMesh, camYaw = 0, dragging = false, dragDX = 0, dragDY = 0, dragLast = null;
+  let yawRate = 0, bvx = 0, bvz = 0, bspin = 0, bailT = 0, getUpT = -1, tiltK = 0, footOffset = 0, footYaw = 0, playT = 0, carOffset = 0, followYaw = 0, firstPerson = false, fpLook = 0, camPitch = 0.18, recenter = 0, wheadingTarget = null, headFront, headMesh, camYaw = 0, dragging = false, dragDX = 0, dragDY = 0, dragLast = null;
   const canvas = renderer.domElement;
   const onDown = (e) => { if (e.pointerType !== 'mouse' || flow.state === 'ready') return; dragging = true; dragLast = [e.clientX, e.clientY]; };
   const onMove = (e) => { if (!dragging || e.pointerType !== 'mouse') return; dragDX += e.clientX - dragLast[0]; dragDY += e.clientY - dragLast[1]; dragLast = [e.clientX, e.clientY]; };
@@ -351,7 +362,7 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
         if (mode === 'walk' && near()) mode = ready ? 'approach' : 'drive';
         else if (mode === 'drive' && speed < 0.68) {
           vx = vz = 0;
-          if (ready && A.exit) { carMixer.stopAllAction(); A.exit.reset().play(); mode = 'exiting'; driftT = impactT = -1; }
+          if (ready && A.exit) { carMixer.stopAllAction(); A.exit.reset().setEffectiveWeight(1).play(); mode = 'exiting'; driftT = impactT = -1; }
           else { mode = 'walk'; wx = x + 2.1 * Math.cos(a); wz = z - 2.1 * Math.sin(a); wheading = a; }
         } else if (mode === 'drive' && speed >= 2.5 && ready) {
           // Bail out at speed: he dives out of the door, hits the ice and slides with the car's momentum.
@@ -404,7 +415,7 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
         const dd = Math.hypot(dx, dz), step = Math.min(dd, 1.6 * dt); walkSpeed = 1.6; if (dd > 1e-4) { wx += dx / dd * step; wz += dz / dd * step; }
         const want = dist > 0.5 ? Math.atan2(dx, dz) : a;
         wheading += Math.atan2(Math.sin(want - wheading), Math.cos(want - wheading)) * dt60(10, dt);
-        if (dist < 0.03) { followYaw = a; carOffset = Math.atan2(Math.sin(camYaw - a), Math.cos(camYaw - a)); toCar(); carMixer.stopAllAction(); A.entry.reset().play(); mode = 'entering'; }
+        if (dist < 0.03) { followYaw = a; carOffset = Math.atan2(Math.sin(camYaw - a), Math.cos(camYaw - a)); toCar(); carMixer.stopAllAction(); A.entry.reset().setEffectiveWeight(1).play(); mode = 'entering'; }
       } else if (mode === 'bail') {
         bailT += dt; const bs = Math.hypot(bvx, bvz);
         const f = Math.exp(-(bs > 6 ? 0.55 : 1.4) * dt); bvx *= f; bvz *= f; // ice: a long slide
@@ -417,12 +428,15 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
       } else if (mode === 'drive') {
         const acc = get('drive.accel', 30), top = get('drive.speed', 62), br = get('drive.brake', 1.85), grip = get('drive.grip', 0.82);
         const gas = Math.max(0, v.y), reverse = Math.max(0, -v.y), steer = v.x;
-        a -= steer * get('drive.turn', 1.43) * Math.min(1, speed * 0.18 + (gas + reverse) * 0.47) / (1 + Math.max(0, speed - 18) / 30) * dt;
+        // Heavy car on ice: rotation has inertia, so a slide keeps swinging until you catch it.
+        const yawTarget = -steer * get('drive.turn', 1.43) * Math.min(1, speed * 0.18 + (gas + reverse) * 0.47) / (1 + Math.max(0, speed - 18) / 30);
+        yawRate += (yawTarget - yawRate) * dt60(skid > 3 ? 1.3 : 3.2, dt); a += yawRate * dt;
         const fx = Math.sin(a), fz = Math.cos(a), rx = fz, rz = -fx;
         let forward = vx * fx + vz * fz, side = vx * rx + vz * rz;
         forward += (gas - reverse * 0.48) * acc * dt;
         const creep = (gas + reverse) * Math.max(0.75, Math.abs(forward) * 0.16); side += (0.32 + Math.sin(clock * 1.3) * 0.09) * creep * dt;
-        side *= Math.exp(-grip * dt); forward *= Math.exp(-(brake ? br + 0.36 : 0.40) * dt); if (brake) side *= Math.exp(-br * dt);
+        side *= Math.exp(-grip * (brake && speed > 6 ? 0.25 : 1) * dt); forward *= Math.exp(-(brake ? br + 0.36 : 0.40) * dt); if (brake && speed < 6) side *= Math.exp(-br * dt);
+        if (brake && speed > 6) yawRate += -steer * 0.9 * dt; // handbrake flick
         if (brake && !gas && !reverse && Math.hypot(forward, side) < 0.62) { forward = 0; side = 0; }
         if (!gas && !reverse && Math.abs(forward) + Math.abs(side) < 0.12) { forward = 0; side = 0; }
         speed = Math.hypot(forward, side); if (speed > top) { forward *= top / speed; side *= top / speed; }
@@ -434,11 +448,11 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
           if (dd < R && dd > 1e-4) {
             const nx = ox / dd, nz = oz / dd; x += nx * (R - dd); z += nz * (R - dd);
             const vn = vx * nx + vz * nz;
-            if (vn < 0) { vx -= 1.55 * vn * nx; vz -= 1.55 * vn * nz; if (-vn > 2 && ready && A.impact) { A.drift?.stop(); driftT = -1; A.impact.reset().play(); impactT = 0; } shake = Math.min(1, -vn / 7); }
+            if (vn < 0) { vx -= 1.55 * vn * nx; vz -= 1.55 * vn * nz; if (-vn > 2 && ready && A.impact) { A.drift?.stop(); driftT = -1; A.impact.reset().setEffectiveWeight(1).play(); impactT = 0; } shake = Math.min(1, -vn / 7); }
           }
         }
         cooldown -= dt;
-        if (ready && A.drift && driftT < 0 && impactT < 0 && cooldown <= 0 && skid > 2.6 && speed > 5) { A.drift.reset().play(); driftT = 0; cooldown = 4; }
+        if (ready && A.drift && driftT < 0 && impactT < 0 && cooldown <= 0 && skid > 2.6 && speed > 5) { A.drift.reset().setEffectiveWeight(1).play(); driftT = 0; cooldown = 4; }
         if (z >= GATE_Z && Math.abs(x) < GATE_W - 0.4) flow.end({ win: true }); else if (z > GATE_Z + 20 || Math.abs(x) > 600 || z < -400) flow.end({ win: false });
       }
     }
@@ -454,7 +468,7 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
         const th = (tt - 6.5) * 1.55, slip = 0.95; // spinning around the centre, nose tucked in
         x = ORBIT.cx + Math.sin(th) * ORBIT.r; z = ORBIT.cz + Math.cos(th) * ORBIT.r;
         const tang = th + Math.PI / 2; vx = Math.sin(tang) * ORBIT.r * 1.55; vz = Math.cos(tang) * ORBIT.r * 1.55; a = tang + slip; spin += 30 * dt; skid = 8;
-        if (carMixer && A.drift && driftT < 0) { A.drift.reset().play(); A.drift.setLoop(T.LoopRepeat, Infinity); driftT = 0.3; }
+        if (carMixer && A.drift && driftT < 0) { A.drift.reset().setEffectiveWeight(1).play(); A.drift.setLoop(T.LoopRepeat, Infinity); driftT = 0.3; }
       }
       if (shot === 0 && carMixer && A.drift && driftT < 0) { A.drift.stop(); A.drift.setLoop(T.LoopOnce, 1); }
       shotCam = tt;
@@ -475,7 +489,7 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
           carMixer.stopAllAction(); toWalker(wp.x, wp.z, heading); mode = 'walk';
         }
       } else if (mode === 'entering') {
-        if (A.entry.time >= ENTRY_HANDOFF) { A.entry.paused = true; mode = 'drive'; entryW = 1; for (const k of ['idle', 'move']) A[k]?.reset().play(); for (const k of ['left', 'right']) if (A[k]) { A[k].reset().play(); A[k].paused = true; } }
+        if (A.entry.time >= ENTRY_HANDOFF) { A.entry.paused = true; mode = 'drive'; entryW = 1; for (const k of ['idle', 'move']) A[k]?.reset().setEffectiveWeight(1).play(); for (const k of ['left', 'right']) if (A[k]) { A[k].reset().setEffectiveWeight(1).play(); A[k].paused = true; } }
       }
       if (mode === 'drive') {
         steerS += ((playing ? v.x : attract ? (shot === 1 ? -0.78 - Math.sin(clock * 3.4) * 0.22 : 0) : 0) - steerS) * dt60(attract ? 9 : 5, dt);
@@ -491,11 +505,17 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
         const base = Math.max(0, 1 - sw - oneShot), m = clamp(speed / 5, 0, 1);
         A.idle?.setEffectiveWeight(base * (1 - m)); A.move?.setEffectiveWeight(base * m);
       }
+      // Safety: some clip must always pose him in the car (a T-pose is never acceptable).
+      if (senRoot.parent === carModel) {
+        let wsum = 0; for (const k in A) if (A[k].isRunning() || A[k].paused) wsum += A[k].getEffectiveWeight();
+        if (wsum < 0.05) { if (mode === 'entering') A.entry.setEffectiveWeight(1).play(); else if (mode === 'exiting') A.exit.setEffectiveWeight(1).play(); else { A.idle.reset().setEffectiveWeight(1).play(); A.move.reset().play(); } }
+      }
       carMixer.update(mode === 'drive' ? dt * (0.8 + clamp(speed / 12, 0, 0.6)) : dt);
       stripRootMotion();
     }
     if (mode === 'bail') { walkSpeed = 0; walkTurn = 0; }
     if (walkMixer && (mode === 'walk' || mode === 'approach' || mode === 'bail')) {
+      if (!walkAction.isRunning()) walkAction.play(); if (standAction && !standAction.isRunning()) standAction.play();
       // Natural cadence: the clip at about its own pace for a walk, quicker for a brisk walk.
       const stepRate = walkSpeed > 0.05 ? (walkSpeed > WALK_SPEED + 0.1 ? 2.0 : 1.34) : walkTurn * 0.95;
       const moving = stepRate > 0.2; walkW += ((moving ? 1 : 0) - walkW) * dt60(9, dt);
@@ -512,13 +532,14 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
     if (mode === 'drive' && wheels.length) for (let i = 0; i < wheels.length; i++) wheels[i].quaternion.copy(q1.setFromAxisAngle(yawAxis, i < 2 ? -steerS * 0.34 : 0)).multiply(q2.setFromAxisAngle(axisZ, spin));
     if (steerWheel && (mode === 'drive')) steerWheel.quaternion.multiply(q1.setFromAxisAngle(steerAxis, -steerS * 1.9));
     const onFoot = mode === 'walk' || mode === 'approach' || mode === 'bail';
+    himLight.position.set(0, 2.2, 0).applyAxisAngle(yawAxis, 0); { const cdx = camera.position.x - wx, cdz = camera.position.z - wz, cl = Math.hypot(cdx, cdz) || 1, c = Math.cos(-wheading), sn = Math.sin(-wheading); const lx = cdx / cl * 1.4, lz = cdz / cl * 1.4; himLight.position.set(lx * c + lz * sn, 2.2, -lx * sn + lz * c); }
     walker.visible = onFoot || !senRoot; walker.position.set(wx, 0.007, wz); walker.rotation.y = wheading;
     applyBody();
     // lights: headlights on while someone is at the wheel, brake lamps brighten
     const faceShot = attract && shot === 0, lit = faceShot ? 0.12 : 1; // the lamps stay on when he gets out
     for (const h of heads) h.intensity += (HEAD_I * lit - h.intensity) * dt60(6, dt);
     const braking = brake && mode === 'drive';
-    tail.intensity = braking ? 9 : 2.5; dash.intensity = faceShot ? 2.3 : firstPerson && !onFoot ? 0.25 : 1.4; for (const m of headMats) m.emissiveIntensity = faceShot ? 0.6 : 1.3; for (const m of tailMats) m.emissiveIntensity = braking ? 5 : 1.6;
+    for (const tl of tails) tl.intensity = braking ? 70 : 20; dash.intensity = faceShot ? 2.3 : firstPerson && !onFoot ? 0.25 : 1.4; for (const m of headMats) m.emissiveIntensity = faceShot ? 0.6 : 1.3; for (const m of tailMats) m.emissiveIntensity = braking ? 5 : 1.6;
     ledMat.color.setRGB(0.45, 2.0 + Math.sin(clock * 2.2) * 0.5, 1.8 + Math.sin(clock * 2.2) * 0.45);
     gateLight.intensity = 16 + Math.sin(clock * 2.2) * 5;
 
