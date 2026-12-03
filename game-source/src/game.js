@@ -25,8 +25,8 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
   lighting.setGrade?.('film');
   lighting.setLens?.({ vignette: true, bloom: 1, grain: !phone });
   scene.fog = new T.FogExp2('#02060c', 0.006);
-  scene.add(new T.HemisphereLight('#93a6c8', '#1a1410', 0.65));
-  const moon = new T.DirectionalLight('#9ebcf2', 0.95); moon.position.set(-28, 30, -12); scene.add(moon);
+  scene.add(new T.HemisphereLight('#7f93b8', '#120e0c', 0.3));
+  const moon = new T.DirectionalLight('#9ebcf2', 0.6); moon.position.set(-28, 30, -12); scene.add(moon);
   camera.fov = 52; camera.updateProjectionMatrix();
 
   const mk = (g, mat, x, y, z, parent = scene) => { const m = new T.Mesh(g, mat); m.position.set(x, y, z); parent.add(m); return m; };
@@ -120,11 +120,11 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
     heads.push(spot); spot.intensity = 100;
   }
   // The dashboard's own warm glow on Ippolit's face.
-  const dash = new T.PointLight('#ffb070', 1.4, 2.2, 2); dash.position.set(0.35, 1.0, 0.55); carFx.add(dash);
+  const dash = new T.PointLight('#ffb070', 0.3, 1.6, 2); dash.position.set(0.35, 1.0, 0.55); carFx.add(dash);
   // Rear lamps: red light from each tail lamp, shining back and down onto the ice.
   const tails = [];
   for (const sx of [-0.62, 0.62]) {
-    const tl = new T.SpotLight('#ff1e10', 20, 14, 1.05, 1, 2); tl.position.set(sx, 0.66, -2.16); tl.target.position.set(sx * 1.3, -0.3, -9);
+    const tl = new T.SpotLight('#ff1e10', 22, 9, 0.9, 1, 2); tl.position.set(sx, 0.66, -2.16); tl.target.position.set(sx * 1.3, -0.3, -9);
     carFx.add(tl, tl.target); tails.push(tl);
   }
 
@@ -161,7 +161,7 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
     model.traverse(o => {
       const n = o.userData?.name ?? o.name; if (!o.isMesh || !n) return;
       if (/^Headlamp/.test(n)) { o.material = o.material.clone(); o.material.emissive = new T.Color('#ffe6c4'); o.material.emissiveIntensity = 1.3; headMats.push(o.material); }
-      if (/^Rear tail/.test(n)) { o.material = o.material.clone(); o.material.emissive = new T.Color('#ff2010'); o.material.emissiveIntensity = 1.6; tailMats.push(o.material); }
+      if (/^Rear tail/.test(n)) { o.material = o.material.clone(); o.material.emissive = new T.Color('#ff1808'); o.material.emissiveIntensity = 3.5; o.material.toneMapped = true; tailMats.push(o.material); }
     });
     carMixer = new T.AnimationMixer(model);
     for (const clip of animations) { const k = Object.entries(CLIP).find(([, p]) => clip.name.startsWith(p))?.[0]; if (k) A[k] = carMixer.clipAction(clip); }
@@ -366,9 +366,9 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
           else { mode = 'walk'; wx = x + 2.1 * Math.cos(a); wz = z - 2.1 * Math.sin(a); wheading = a; }
         } else if (mode === 'drive' && speed >= 2.5 && ready) {
           // Bail out at speed: he dives out of the door, hits the ice and slides with the car's momentum.
-          const door = doorWorld(); const side = tmp.set(door.x - x, 0, door.z - z).normalize();
+          const door = doorWorld().clone(); const side = new T.Vector3(door.x - x, 0, door.z - z).normalize();
           carMixer.stopAllAction(); toWalker(door.x, door.z, a);
-          bvx = vx * 0.85 + side.x * 2.6; bvz = vz * 0.85 + side.z * 2.6; bspin = (Math.random() < 0.5 ? -1 : 1) * (1.5 + speed * 0.06);
+          bvx = vx * 0.6 + side.x * 2.6; bvz = vz * 0.6 + side.z * 2.6; bspin = (Math.random() < 0.5 ? -1 : 1) * (1.5 + speed * 0.06);
           bailT = 0; mode = 'bail'; shake = Math.min(1, speed / 25);
         } else if (mode === 'drive') exitNote = 1.4;
       }
@@ -418,7 +418,7 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
         if (dist < 0.03) { followYaw = a; carOffset = Math.atan2(Math.sin(camYaw - a), Math.cos(camYaw - a)); toCar(); carMixer.stopAllAction(); A.entry.reset().setEffectiveWeight(1).play(); mode = 'entering'; }
       } else if (mode === 'bail') {
         bailT += dt; const bs = Math.hypot(bvx, bvz);
-        const f = Math.exp(-(bs > 6 ? 0.55 : 1.4) * dt); bvx *= f; bvz *= f; // ice: a long slide
+        const bs1 = Math.max(0, bs * Math.exp(-2.2 * dt) - 3 * dt); if (bs > 1e-4) { bvx *= bs1 / bs; bvz *= bs1 / bs; } // a short slide on the ice
         wx += bvx * dt; wz += bvz * dt; wheading += bspin * dt; bspin *= Math.exp(-1.2 * dt);
         if (bs > 2 && bailT > 0.3) emitSprayAt(wx, wz, Math.min(120, bs * 10), dt, bvx, bvz);
         if (bailT > 0.3 && bailT - dt <= 0.3) shake = Math.max(shake, 0.6);
@@ -475,7 +475,7 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
     } else if (!attract) { attractT = 0; shot = -1; }
 
     if (mode !== 'drive' && mode !== 'entering' && (vx || vz)) {
-      const f = Math.exp(-0.45 * dt); vx *= f; vz *= f; if (Math.hypot(vx, vz) < 0.15) vx = vz = 0;
+      const sp0 = Math.hypot(vx, vz), sp1 = Math.max(0, sp0 * Math.exp(-1.6 * dt) - 7 * dt); vx *= sp1 / sp0; vz *= sp1 / sp0; if (sp1 < 0.15) vx = vz = 0;
       x += vx * dt; z += vz * dt; spin += (vx * Math.sin(a) + vz * Math.cos(a)) * dt / 0.315;
     }
     // ── animation ──
@@ -539,7 +539,7 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
     const faceShot = attract && shot === 0, lit = faceShot ? 0.12 : 1; // the lamps stay on when he gets out
     for (const h of heads) h.intensity += (HEAD_I * lit - h.intensity) * dt60(6, dt);
     const braking = brake && mode === 'drive';
-    for (const tl of tails) tl.intensity = braking ? 70 : 20; dash.intensity = faceShot ? 2.3 : firstPerson && !onFoot ? 0.25 : 1.4; for (const m of headMats) m.emissiveIntensity = faceShot ? 0.6 : 1.3; for (const m of tailMats) m.emissiveIntensity = braking ? 5 : 1.6;
+    for (const tl of tails) tl.intensity = braking ? 60 : 22; dash.intensity = faceShot ? 1.6 : firstPerson && !onFoot ? 0.08 : 0.3; for (const m of headMats) m.emissiveIntensity = faceShot ? 0.6 : 1.3; for (const m of tailMats) m.emissiveIntensity = braking ? 8 : 3.5;
     ledMat.color.setRGB(0.45, 2.0 + Math.sin(clock * 2.2) * 0.5, 1.8 + Math.sin(clock * 2.2) * 0.45);
     gateLight.intensity = 16 + Math.sin(clock * 2.2) * 5;
 
