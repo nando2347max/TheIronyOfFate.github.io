@@ -38,15 +38,15 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
   const iceSample = tsTexture(iceMap, iceUV);
   const floor = new T.MeshStandardNodeMaterial({ roughness: 0.4, metalness: 0 });
   // Bright enough to catch the headlights (so Ippolit's shadow shows as a gap in the beam); dark under the moon.
-  floor.colorNode = iceSample.rgb.mul(vec3(0.5, 0.54, 0.6)).add(vec3(0.012, 0.015, 0.02));
   const frost = luminance(iceSample.rgb).mul(2.4).clamp(0, 1); // white cracks/frost scatter: less mirror
-  floor.roughnessNode = mix(float(0.32), float(0.8), frost);
-  const reflection = reflector({ resolutionScale: phone ? 0.3 : 0.5, bounces: false });
+  floor.colorNode = iceSample.rgb.mul(vec3(0.5, 0.54, 0.6)).mul(frost.mul(0.7).add(0.3)).add(vec3(0.006, 0.008, 0.012));
+  floor.roughnessNode = mix(float(0.72), float(0.92), frost); // the mirror comes from the reflection layer; a matte base keeps headlights from turning into a blinding highlight
+  const reflection = reflector({ resolutionScale: phone ? 0.45 : 0.8, bounces: false });
   // A little of the crack pattern bends the reflection, like real black ice.
-  reflection.uvNode = reflection.uvNode.add(iceSample.rg.sub(0.15).mul(0.012));
+  reflection.uvNode = reflection.uvNode.add(iceSample.rg.sub(0.15).mul(0.0035));
   const eye = normalize(cameraPosition.sub(positionWorld));
-  const fresnel = float(1).sub(eye.y.clamp(0, 1)).pow(3).mul(0.8).add(0.2);
-  floor.emissiveNode = reflection.rgb.mul(fresnel).mul(float(1).sub(frost.mul(0.75)));
+  const fresnel = float(1).sub(eye.y.clamp(0, 1)).pow(2.5).mul(0.75).add(0.35); // black ice: a real mirror
+  floor.emissiveNode = reflection.rgb.mul(fresnel).mul(float(1).sub(frost.mul(0.45))).mul(1.15);
   const ground = mk(new T.PlaneGeometry(2400, 2400), floor, 0, -0.035, 0); // follows the camera: the ice never ends
   ground.rotation.x = -Math.PI / 2; ground.add(reflection.target);
   ground.receiveShadow = true; // Ippolit, the car and the bollards throw real shadows in the headlights
