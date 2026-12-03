@@ -17,7 +17,7 @@
 export function qualitySteps(fullRatio) {
   return [
     ...[1, 0.9, 0.8, 0.7, 0.6].map((scale) => ({ ratio: fullRatio * scale, shadows: true })),
-    { ratio: fullRatio * 0.6, shadows: false },
+    { ratio: fullRatio * 0.5, shadows: true }, // Ippolit must always block the headlights: never drop shadows
   ];
 }
 

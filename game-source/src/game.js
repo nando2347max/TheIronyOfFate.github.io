@@ -94,6 +94,11 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
   const spray = new T.InstancedMesh(new T.IcosahedronGeometry(0.035, 0), new T.MeshBasicMaterial({ color: new T.Color(1.1, 1.5, 2.0), transparent: true, opacity: 0.85, depthWrite: false, blending: T.AdditiveBlending }), SPRAY);
   spray.frustumCulled = false; scene.add(spray);
   const sp = Array.from({ length: SPRAY }, () => ({ life: 0, x: 0, y: -9, z: 0, vx: 0, vy: 0, vz: 0 })); let spIdx = 0, spAcc = 0;
+  function emitSprayAt(px, pz, rate, dt, mvx, mvz) {
+    spAcc += rate * dt;
+    while (spAcc >= 1) { spAcc -= 1; const q = sp[spIdx = (spIdx + 1) % SPRAY]; q.x = px + (Math.random() - 0.5) * 0.6; q.z = pz + (Math.random() - 0.5) * 0.6; q.y = 0.05; q.life = 0.4 + Math.random() * 0.5;
+      q.vx = mvx * 0.5 + (Math.random() - 0.5) * 3; q.vz = mvz * 0.5 + (Math.random() - 0.5) * 3; q.vy = 0.8 + Math.random() * 1.8; }
+  }
   function emitSpray(rate, dt, sideSign) {
     spAcc += rate * dt;
     while (spAcc >= 1) { spAcc -= 1; const q = sp[spIdx = (spIdx + 1) % SPRAY]; const wsx = (Math.random() < 0.5 ? -0.75 : 0.75), c = Math.cos(a), sn = Math.sin(a);
@@ -105,10 +110,10 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
   const car = placeModel('models/sedan.glb', scene);
   // Lights live beside the model (placeModel swaps the holder's children when the file changes).
   const carFx = new T.Group(); scene.add(carFx);
-  const HEAD_I = 430; const heads = [];
+  const HEAD_I = 620; const heads = [];
   for (const sx of [-0.62, 0.62]) {
     const spot = new T.SpotLight('#ffe2b8', HEAD_I, 80, 0.46, 0.85, 2); // penumbra 1 = fully feathered edge
-    spot.position.set(sx, 0.68, 2.05); spot.target.position.set(sx * 1.6, -0.2, 16);
+    spot.position.set(sx, 0.7, 0.55); spot.target.position.set(sx * 1.6, -0.2, 16); // origin inside the bonnet: no white-hot near field
     spot.castShadow = !phone || sx < 0; spot.shadow.mapSize.set(phone ? 1024 : 2048, phone ? 1024 : 2048); spot.shadow.bias = -0.0002; spot.shadow.normalBias = 0.02; spot.shadow.radius = 4; spot.shadow.camera.near = 0.2; spot.shadow.camera.far = 80;
     carFx.add(spot, spot.target);
     heads.push(spot); spot.intensity = 100;
@@ -117,10 +122,10 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
   const dash = new T.PointLight('#ffb070', 1.4, 2.2, 2); dash.position.set(0.35, 1.0, 0.55); carFx.add(dash);
   const tail = new T.PointLight('#ff2a1a', 3, 7, 2); tail.position.set(0, 0.6, -2.4); carFx.add(tail);
 
-  const WALK_SPEED = 1.8, RUN_SPEED = 3.2, TURN_RATE = 2.6; let aboutFace = 0, wasBack = false, turnDir = 1; let walkSpeed = 0, walkTurn = 0;
+  const WALK_SPEED = 1.8, RUN_SPEED = 3.2, TURN_RATE = 7; let aboutFace = 0, wasBack = false, turnDir = 1; let walkSpeed = 0, walkTurn = 0;
   let steerWheel, standAction, walkW = 0, headBone, carModel, sedanRoot, senRoot, senBind, wheels = [], doorLocal = new T.Vector3(), carMixer, walkMixer, walkAction;
   const A = {}; const tailMats = [], headMats = [];
-  const walker = new T.Group(); scene.add(walker); const walkerInner = new T.Group(); walker.add(walkerInner);
+  const walker = new T.Group(); scene.add(walker); const walkerTilt = new T.Group(); walker.add(walkerTilt); const walkerInner = new T.Group(); walkerTilt.add(walkerInner);
 
   car.ready.then(({ model, animations }) => {
     carModel = model;
@@ -134,6 +139,7 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
     model.scale.setScalar(s); car.holder.updateMatrixWorld(true); box = new T.Box3().setFromObject(sedanRoot);
     const c = box.getCenter(new T.Vector3()); model.position.set(-c.x, -box.min.y, -c.z);
     car.holder.position.copy(hp); car.holder.rotation.y = hr; model.updateMatrix();
+    sedanRoot.traverse(o => { if (o.isMesh) o.castShadow = false; });
     headBone = nodeBy(model, 'mixamorig:Head'); headFront = nodeBy(model, 'headfront');
     senRoot.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
     senBind = { p: senRoot.position.clone(), q: senRoot.quaternion.clone(), s: senRoot.scale.clone() };
@@ -144,7 +150,7 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
     // Lamps: make the lenses glow (own copies of the shared materials).
     model.traverse(o => {
       const n = o.userData?.name ?? o.name; if (!o.isMesh || !n) return;
-      if (/^Headlamp/.test(n)) { o.material = o.material.clone(); o.material.emissive = new T.Color('#ffe6c4'); o.material.emissiveIntensity = 6; headMats.push(o.material); }
+      if (/^Headlamp/.test(n)) { o.material = o.material.clone(); o.material.emissive = new T.Color('#ffe6c4'); o.material.emissiveIntensity = 2.6; headMats.push(o.material); }
       if (/^Rear tail/.test(n)) { o.material = o.material.clone(); o.material.emissive = new T.Color('#ff2010'); o.material.emissiveIntensity = 1.6; tailMats.push(o.material); }
     });
     carMixer = new T.AnimationMixer(model);
@@ -211,7 +217,7 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
     walkerInner.add(senRoot);
     senRoot.position.set(0, senBind.p.y, 0); senRoot.quaternion.copy(senBind.q); senRoot.scale.copy(senBind.s);
     wx = px; wz = pz; wheading = heading; walker.position.set(wx, 0.007, wz); walker.rotation.y = wheading;
-    walkAction?.reset().play(); standAction?.reset().play(); walkW = 0; footYaw = heading; footOffset = Math.atan2(Math.sin(camYaw - heading), Math.cos(camYaw - heading)); aboutFace = 0;
+    walkAction?.reset().play(); standAction?.reset().play(); walkW = 0; 
   }
   function toCar() {
     if (!senRoot || !carModel) return;
@@ -254,7 +260,7 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
   let steerS = 0, driftT = -1, impactT = -1, entryW = 0, cooldown = 0;
   const get = (id, d) => tuning.get(id) ?? d;
   const reset = () => {
-    x = 0; z = 4; a = 0; vx = vz = 0; wx = wz = 0; total = 0; spin = 0; driftT = impactT = -1; entryW = 0; shake = 0;
+    walkerTilt.rotation.x = 0; walkerTilt.position.y = 0; getUpT = -1; x = 0; z = 4; a = 0; vx = vz = 0; wx = wz = 0; total = 0; spin = 0; driftT = impactT = -1; entryW = 0; shake = 0;
     if (mode !== 'drive') toCar(); mode = 'drive'; startDriveActions(); camYaw = 0; camPitch = 0.18; fpLook = 0; carOffset = 0; followYaw = 0;
   };
   const off = flow.on('restart', reset);
@@ -278,7 +284,7 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
   const ORBIT = { cx: -6, cz: 22, r: 8.5 };
   $('.song').onclick = () => toggleMusic();
 
-  let footOffset = 0, footYaw = 0, playT = 0, carOffset = 0, followYaw = 0, firstPerson = false, fpLook = 0, camPitch = 0.18, recenter = 0, wheadingTarget = null, headFront, headMesh, camYaw = 0, dragging = false, dragDX = 0, dragDY = 0, dragLast = null;
+  let bvx = 0, bvz = 0, bspin = 0, bailT = 0, getUpT = -1, tiltK = 0, footOffset = 0, footYaw = 0, playT = 0, carOffset = 0, followYaw = 0, firstPerson = false, fpLook = 0, camPitch = 0.18, recenter = 0, wheadingTarget = null, headFront, headMesh, camYaw = 0, dragging = false, dragDX = 0, dragDY = 0, dragLast = null;
   const canvas = renderer.domElement;
   const onDown = (e) => { if (e.pointerType !== 'mouse' || flow.state === 'ready') return; dragging = true; dragLast = [e.clientX, e.clientY]; };
   const onMove = (e) => { if (!dragging || e.pointerType !== 'mouse') return; dragDX += e.clientX - dragLast[0]; dragDY += e.clientY - dragLast[1]; dragLast = [e.clientX, e.clientY]; };
@@ -311,18 +317,25 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
           vx = vz = 0;
           if (ready && A.exit) { carMixer.stopAllAction(); A.exit.reset().play(); mode = 'exiting'; driftT = impactT = -1; }
           else { mode = 'walk'; wx = x + 2.1 * Math.cos(a); wz = z - 2.1 * Math.sin(a); wheading = a; }
+        } else if (mode === 'drive' && speed >= 2.5 && ready) {
+          // Bail out at speed: he dives out of the door, hits the ice and slides with the car's momentum.
+          const door = doorWorld(); const side = tmp.set(door.x - x, 0, door.z - z).normalize();
+          carMixer.stopAllAction(); toWalker(door.x, door.z, a);
+          bvx = vx * 0.85 + side.x * 2.6; bvz = vz * 0.85 + side.z * 2.6; bspin = (Math.random() < 0.5 ? -1 : 1) * (1.5 + speed * 0.06);
+          bailT = 0; mode = 'bail'; shake = Math.min(1, speed / 25);
         } else if (mode === 'drive') exitNote = 1.4;
       }
       if (mode === 'walk') {
-        // Third-person walking: A/D turn him, W walks forward, S turns him round (then walks on if held).
-        const run = input.down('run');
-        if (v.y < -0.3 && !aboutFace && !wasBack) aboutFace = Math.PI;
-        wasBack = v.y < -0.3;
-        let turn = -v.x * TURN_RATE * dt;
-        if (aboutFace > 0) { const st = Math.min(aboutFace, 5.2 * dt); turn += (turnDir || 1) * st; aboutFace -= st; } else turnDir = v.x > 0 ? -1 : 1;
-        wheading += turn; walkTurn = Math.abs(turn) / Math.max(dt, 1e-4) > 0.3 ? 1 : 0;
-        const fwd = Math.max(0, aboutFace > 0 ? 0 : Math.max(v.y, -v.y));
-        walkSpeed = fwd > 0.1 ? (run ? RUN_SPEED : WALK_SPEED) * fwd : 0;
+        // Push where you want him to go (relative to the camera); he turns that way and walks.
+        const c = Math.cos(camYaw), d = Math.sin(camYaw);
+        const dx = -c * v.x + d * v.y, dz = d * v.x + c * v.y, mag = Math.min(1, Math.hypot(dx, dz));
+        if (mag > 0.12) {
+          const want = Math.atan2(dx, dz), diff = Math.atan2(Math.sin(want - wheading), Math.cos(want - wheading));
+          wheading += clamp(diff, -TURN_RATE * dt, TURN_RATE * dt);
+          const along = Math.max(0, Math.cos(diff)); // pivot first on a sharp turn, then walk
+          walkSpeed = (input.down('run') ? RUN_SPEED : WALK_SPEED) * mag * along * along;
+          walkTurn = Math.abs(diff) > 0.25 ? 1 : 0;
+        } else { walkSpeed = 0; walkTurn = 0; }
         wx += Math.sin(wheading) * walkSpeed * dt; wz += Math.cos(wheading) * walkSpeed * dt;
         // Solid car: an oriented box around the body (plus his own radius); he slides along its sides.
         { const fx = Math.sin(a), fz = Math.cos(a), rx = Math.cos(a), rz = -Math.sin(a), dx0 = wx - x, dz0 = wz - z;
@@ -338,10 +351,19 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
         const want = dist > 0.5 ? Math.atan2(dx, dz) : a;
         wheading += Math.atan2(Math.sin(want - wheading), Math.cos(want - wheading)) * dt60(10, dt);
         if (dist < 0.03) { followYaw = a; carOffset = Math.atan2(Math.sin(camYaw - a), Math.cos(camYaw - a)); toCar(); carMixer.stopAllAction(); A.entry.reset().play(); mode = 'entering'; }
+      } else if (mode === 'bail') {
+        bailT += dt; const bs = Math.hypot(bvx, bvz);
+        const f = Math.exp(-(bs > 6 ? 0.55 : 1.4) * dt); bvx *= f; bvz *= f; // ice: a long slide
+        wx += bvx * dt; wz += bvz * dt; wheading += bspin * dt; bspin *= Math.exp(-1.2 * dt);
+        if (bs > 2 && bailT > 0.3) emitSprayAt(wx, wz, Math.min(120, bs * 10), dt, bvx, bvz);
+        if (bailT > 0.3 && bailT - dt <= 0.3) shake = Math.max(shake, 0.6);
+        // fall (0–0.35 s), slide on his back, then get up once he has nearly stopped
+        if (getUpT < 0 && bailT > 1.2 && bs < 0.35) getUpT = 0;
+        if (getUpT >= 0) { getUpT += dt; if (getUpT > 1.0) { mode = 'walk'; getUpT = -1; tiltK = 0; } }
       } else if (mode === 'drive') {
         const acc = get('drive.accel', 30), top = get('drive.speed', 62), br = get('drive.brake', 1.85), grip = get('drive.grip', 0.82);
         const gas = Math.max(0, v.y), reverse = Math.max(0, -v.y), steer = v.x;
-        a -= steer * get('drive.turn', 1.43) * Math.min(1, speed * 0.18 + (gas + reverse) * 0.47) * dt;
+        a -= steer * get('drive.turn', 1.43) * Math.min(1, speed * 0.18 + (gas + reverse) * 0.47) / (1 + Math.max(0, speed - 18) / 30) * dt;
         const fx = Math.sin(a), fz = Math.cos(a), rx = fz, rz = -fx;
         let forward = vx * fx + vz * fz, side = vx * rx + vz * rz;
         forward += (gas - reverse * 0.48) * acc * dt;
@@ -384,6 +406,10 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
       shotCam = tt;
     } else if (!attract) { attractT = 0; shot = -1; }
 
+    if (mode !== 'drive' && mode !== 'entering' && (vx || vz)) {
+      const f = Math.exp(-0.45 * dt); vx *= f; vz *= f; if (Math.hypot(vx, vz) < 0.15) vx = vz = 0;
+      x += vx * dt; z += vz * dt; spin += (vx * Math.sin(a) + vz * Math.cos(a)) * dt / 0.315;
+    }
     // ── animation ──
     speed = Math.hypot(vx, vz);
     if (ready && mode !== 'walk' && mode !== 'approach') {
@@ -414,7 +440,8 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
       carMixer.update(mode === 'drive' ? dt * (0.8 + clamp(speed / 12, 0, 0.6)) : dt);
       stripRootMotion();
     }
-    if (walkMixer && (mode === 'walk' || mode === 'approach')) {
+    if (mode === 'bail') { walkSpeed = 0; walkTurn = 0; }
+    if (walkMixer && (mode === 'walk' || mode === 'approach' || mode === 'bail')) {
       // Natural cadence: the clip at about its own pace for a walk, quicker for a brisk walk.
       const stepRate = walkSpeed > 0.05 ? (walkSpeed > WALK_SPEED + 0.1 ? 2.0 : 1.34) : walkTurn * 0.95;
       const moving = stepRate > 0.2; walkW += ((moving ? 1 : 0) - walkW) * dt60(9, dt);
@@ -428,13 +455,15 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
     carFx.position.copy(car.holder.position); carFx.rotation.y = a;
     if (mode === 'drive' && wheels.length) for (let i = 0; i < wheels.length; i++) wheels[i].quaternion.copy(q1.setFromAxisAngle(yawAxis, i < 2 ? -steerS * 0.34 : 0)).multiply(q2.setFromAxisAngle(axisZ, spin));
     if (steerWheel && (mode === 'drive')) steerWheel.quaternion.multiply(q1.setFromAxisAngle(steerAxis, -steerS * 1.9));
-    const onFoot = mode === 'walk' || mode === 'approach';
+    const onFoot = mode === 'walk' || mode === 'approach' || mode === 'bail';
     walker.visible = onFoot || !senRoot; walker.position.set(wx, 0.007, wz); walker.rotation.y = wheading;
+    { const want = mode === 'bail' ? (getUpT >= 0 ? 1 - T.MathUtils.smoothstep(getUpT, 0.1, 0.95) : T.MathUtils.smoothstep(bailT, 0, 0.35)) : 0;
+      tiltK = want; walkerTilt.rotation.x = -Math.PI / 2 * 0.97 * tiltK; walkerTilt.position.y = 0.12 * tiltK; }
     // lights: headlights on while someone is at the wheel, brake lamps brighten
     const faceShot = attract && shot === 0, lit = faceShot ? 0.12 : 1; // the lamps stay on when he gets out
     for (const h of heads) h.intensity += (HEAD_I * lit - h.intensity) * dt60(6, dt);
     const braking = brake && mode === 'drive';
-    tail.intensity = braking ? 9 : 2.5; dash.intensity = faceShot ? 2.3 : firstPerson && !onFoot ? 0.25 : 1.4; for (const m of headMats) m.emissiveIntensity = faceShot ? 0.9 : 6; for (const m of tailMats) m.emissiveIntensity = braking ? 5 : 1.6;
+    tail.intensity = braking ? 9 : 2.5; dash.intensity = faceShot ? 2.3 : firstPerson && !onFoot ? 0.25 : 1.4; for (const m of headMats) m.emissiveIntensity = faceShot ? 0.9 : 2.6; for (const m of tailMats) m.emissiveIntensity = braking ? 5 : 1.6;
     ledMat.color.setRGB(0.45, 2.0 + Math.sin(clock * 2.2) * 0.5, 1.8 + Math.sin(clock * 2.2) * 0.45);
     gateLight.intensity = 16 + Math.sin(clock * 2.2) * 5;
 
@@ -476,9 +505,8 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
     } else {
       camPitch = clamp(camPitch + dPitch, -0.15, 1.1);
       if (onFoot) {
-        footOffset += dYaw; if (recenter > 0) { footOffset *= Math.exp(-6 * dt); recenter -= dt; }
-        footYaw += Math.atan2(Math.sin(wheading - footYaw), Math.cos(wheading - footYaw)) * dt60(aboutFace > 0 ? 2.5 : 4.5, dt);
-        camYaw = footYaw + footOffset;
+        camYaw += dYaw;
+        if (recenter > 0) { camYaw += Math.atan2(Math.sin(wheading - camYaw), Math.cos(wheading - camYaw)) * dt60(6, dt); recenter -= dt; }
       } else {
         // In the car the camera rides with it, at whatever angle you dragged it to.
         carOffset += dYaw; if (recenter > 0) { carOffset *= Math.exp(-6 * dt); recenter -= dt; }
@@ -524,8 +552,8 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
     $('button').hidden = flow.state === 'playing' || flow.state === 'paused';
     playT = playing ? playT + dt : 0; $('header').style.opacity = playing && playT > 7 ? 0 : 1; $('header').style.transition = 'opacity 1.2s';
     $('button').textContent = t(end ? 'game.retry' : 'game.enter');
-    $('footer b').textContent = t(mode === 'exiting' ? 'game.exiting' : mode === 'entering' || mode === 'approach' ? 'game.entering' : onFoot ? (near() ? (input.mode === 'touch' ? 'game.neartouch' : 'game.near') : 'game.walk') : exitNote ? 'game.brake' : driftT >= 0 ? 'game.drift' : impactT >= 0 ? 'game.hit' : speed < 0.18 ? (input.mode === 'touch' ? 'game.stoptouch' : 'game.stop') : 'game.drift');
-    $('footer span').textContent = t('game.speed', { n: Math.round(speed * 3.6) });
+    $('footer b').textContent = t(mode === 'bail' ? 'game.bail' : mode === 'exiting' ? 'game.exiting' : mode === 'entering' || mode === 'approach' ? 'game.entering' : onFoot ? (near() ? (input.mode === 'touch' ? 'game.neartouch' : 'game.near') : 'game.walk') : exitNote ? 'game.brake' : driftT >= 0 ? 'game.drift' : impactT >= 0 ? 'game.hit' : speed < 0.18 ? (input.mode === 'touch' ? 'game.stoptouch' : 'game.stop') : 'game.drift');
+    $('footer span').textContent = t('game.speed', { n: Math.round((mode === 'bail' ? Math.hypot(bvx, bvz) : onFoot ? walkSpeed : speed) * 3.6) });
   }
 
   if (/dbg/.test(location.search)) globalThis.__g = { get senRoot() { return senRoot; }, get walker() { return walker; }, get walkAction() { return walkAction; }, get walkMixer() { return walkMixer; }, toWalker: (...a) => toWalker(...a), get st() { return { wx, wz, wheading, camYaw, footYaw, footOffset, x, z, a, mode, cam: camera.position.toArray(), look: look.toArray(), walker: walker.position.toArray(), sen: senRoot && senRoot.getWorldPosition(new T.Vector3()).toArray() }; }, setMode: (m) => (mode = m), T };
@@ -533,7 +561,7 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
   return {
     update,
     save() {
-      const walking = mode === 'walk' || mode === 'approach';
+      const walking = mode === 'walk' || mode === 'approach' || mode === 'bail';
       return { drive: { x, z, a, vx, vz, wx, wz, wheading, walking }, check: { speed: Math.hypot(vx, vz), slide: skid, total, mode, carLoaded: !!carModel, clips: Object.keys(A) } };
     },
     dispose() {
