@@ -238,6 +238,7 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
   function setupMirrors(model) {
     const hp = car.holder.position.clone(), hr = car.holder.rotation.y; car.holder.position.set(0, 0, 0); car.holder.rotation.y = 0; car.holder.updateMatrixWorld(true);
     model.updateMatrixWorld(true); const head = headFront.getWorldPosition(new T.Vector3()); // seated at the wheel (set up on first use)
+    eyeLocal = head.clone(); // the holder sits at the origin here, so this is already in the car's frame
     model.traverse(o => {
       if (!o.isMesh) return; const mname = o.material?.name || '', nname = o.userData?.name ?? o.name;
       const isMirror = /Rearview mirror surface/.test(mname), isWindow = /Driver door glass/.test(nname);
@@ -248,7 +249,7 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
       const refl = reflector({ resolutionScale: isMirror ? 0.35 : 0.5, bounces: false }); refl.target.matrixAutoUpdate = true;
       target.add(refl.target);
       const m = new T.MeshStandardNodeMaterial({ roughness: 0.05, metalness: 0 });
-      if (isMirror) { m.colorNode = vec3(0, 0, 0); m.emissiveNode = refl.rgb.mul(0.95); }
+      if (isMirror) { m.colorNode = vec3(0, 0, 0); m.emissiveNode = refl.rgb.mul(1.8).add(vec3(0.012, 0.014, 0.018)); }
       else { m.transparent = true; m.opacity = o.material.opacity ?? 0.3; m.color.copy(o.material.color ?? new T.Color('#9fb0b8')); m.depthWrite = false; m.emissiveNode = refl.rgb.mul(0.32); }
       mirrors.push({ mesh: o, normalMat: o.material, fpMat: m, refl });
     });
@@ -268,15 +269,15 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
       const toEye = head.clone().sub(glass.position).normalize(), n = toEye.add(new T.Vector3(0, 0, -1)).normalize();
       glass.lookAt(glass.position.clone().add(n)); model.attach(glass);
       const refl = reflector({ resolutionScale: phone ? 0.2 : 0.3, bounces: false }); const tgt = new T.Object3D(); glass.add(tgt); tgt.add(refl.target);
-      const m = new T.MeshStandardNodeMaterial({ roughness: 0.05, metalness: 0 }); m.colorNode = vec3(0, 0, 0); m.emissiveNode = refl.rgb.mul(0.9);
+      const m = new T.MeshStandardNodeMaterial({ roughness: 0.05, metalness: 0 }); m.colorNode = vec3(0, 0, 0); m.emissiveNode = refl.rgb.mul(1.8).add(vec3(0.012, 0.014, 0.018));
       const plain = new T.MeshStandardMaterial({ color: '#2a3036', roughness: 0.15, metalness: 0.6 }); glass.material = plain;
-      mirrors.push({ mesh: glass, normalMat: plain, fpMat: m, refl });
+      mirrors.push({ mesh: glass, normalMat: plain, fpMat: m, refl, always: true });
     }
     car.holder.position.copy(hp); car.holder.rotation.y = hr; car.holder.updateMatrixWorld(true);
   }
-  let mirrorsOn = false;
+  let mirrorsOn = false, eyeLocal = null;
   let mirrorsReady = false;
-  function setMirrors(on) { if (on && !mirrorsReady && carModel && headFront) { mirrorsReady = true; setupMirrors(carModel); } if (on === mirrorsOn) return; mirrorsOn = on; for (const m of mirrors) m.mesh.material = on ? m.fpMat : m.normalMat; }
+  function setMirrors(on, seated) { if (seated && !mirrorsReady && carModel && headFront) { mirrorsReady = true; setupMirrors(carModel); mirrorsOn = null; } if (on === mirrorsOn) return; mirrorsOn = on; for (const m of mirrors) m.mesh.material = on || m.always ? m.fpMat : m.normalMat; }
 
   // ── hands on the wheel: two-bone IK to grip points on the rim (they turn with the wheel) + curled fingers ──
   let rimInfo = null, ikW = 0;
@@ -296,15 +297,19 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
     const R0 = Math.max(ext[order[0]], ext[order[1]]) / 2 * 0.93, ring = (th) => c.clone().addScaledVector(p1, R0 * Math.cos(th)).addScaledVector(p2, R0 * Math.sin(th));
     let best = 0, bestY = -1e9; for (let i = 0; i < 72; i++) { const th = i / 72 * Math.PI * 2, y = ring(th).applyMatrix4(steerWheel.matrixWorld).y; if (y > bestY) { bestY = y; best = th; } }
     rimInfo = { pts: [best - 0.95, best + 0.95].map(ring) };
+    const w0 = rimInfo.pts[0].clone().applyMatrix4(steerWheel.matrixWorld), lh = bone('LeftHand')?.getWorldPosition(new T.Vector3());
+    const w1 = rimInfo.pts[1].clone().applyMatrix4(steerWheel.matrixWorld);
+    rimInfo.left = lh && lh.distanceTo(w1) < lh.distanceTo(w0) ? 1 : 0; // each hand keeps its own side of the wheel
   }
   const wpos = (o, v) => o.getWorldPosition(v);
   function rotWorld(bone, q) { bone.getWorldQuaternion(_q2); _q2.premultiply(q); const pq = bone.parent.getWorldQuaternion(new T.Quaternion()).invert(); bone.quaternion.copy(pq.multiply(_q2)); bone.updateMatrixWorld(true); }
+  const lastAxis = {};
   function solveArm(upper, lower, hand, t, w) {
     const o1 = upper.quaternion.clone(), o2 = lower.quaternion.clone();
     wpos(upper, _a); wpos(lower, _b); wpos(hand, _c);
     const l1 = _a.distanceTo(_b), l2 = _b.distanceTo(_c), d = Math.min(_a.distanceTo(t), l1 + l2 - 1e-3);
     const ba = _a.clone().sub(_b), bc = _c.clone().sub(_b), cur = ba.angleTo(bc), want = Math.acos(clamp((l1 * l1 + l2 * l2 - d * d) / (2 * l1 * l2), -1, 1));
-    _ax.crossVectors(ba, bc); if (_ax.lengthSq() > 1e-10) { _ax.normalize(); rotWorld(lower, _q.setFromAxisAngle(_ax, want - cur)); }
+    _ax.crossVectors(ba, bc); const key = upper.name; if (_ax.lengthSq() > 1e-6) { _ax.normalize(); lastAxis[key] = _ax.clone(); } else if (lastAxis[key]) _ax.copy(lastAxis[key]); if (lastAxis[key]) rotWorld(lower, _q.setFromAxisAngle(_ax, want - cur));
     wpos(hand, _c); _q.setFromUnitVectors(_c.clone().sub(_a).normalize(), t.clone().sub(_a).normalize()); rotWorld(upper, _q);
     if (w < 1) { upper.quaternion.slerpQuaternions(o1, upper.quaternion.clone(), w); lower.quaternion.slerpQuaternions(o2, lower.quaternion.clone(), w); upper.updateMatrixWorld(true); }
   }
@@ -312,16 +317,21 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
   function gripHands(w) {
     if (!rimInfo) setupGrip(); if (!rimInfo || w <= 0.001) return;
     car.holder.updateMatrixWorld(true);
-    const pts = rimInfo.pts.map(p => p.clone().applyMatrix4(steerWheel.matrixWorld));
+    // hands slide along the rim: they follow only a little of the wheel's turn and stay on their own side
+    const pts = rimInfo.pts.map(p => p.clone().applyAxisAngle(steerAxis, steerS * 1.9 * 0.82).applyMatrix4(steerWheel.matrixWorld));
     for (const s of ['Left', 'Right']) {
       const up = bone(s + 'Arm'), lo = bone(s + 'ForeArm'), ha = bone(s + 'Hand'); if (!up || !lo || !ha) continue;
-      wpos(ha, _c); const t = pts[0].distanceTo(_c) < pts[1].distanceTo(_c) ? pts[0] : pts[1];
+      // start every frame from the same calm arm pose, so the steering clips' hand-over-hand motion can't fight the grip
+      if (!armRest[s]) armRest[s] = [up.quaternion.clone(), lo.quaternion.clone(), ha.quaternion.clone()];
+      up.quaternion.copy(armRest[s][0]); lo.quaternion.copy(armRest[s][1]); ha.quaternion.copy(armRest[s][2]); up.updateMatrixWorld(true);
+      const t = pts[s === 'Left' ? rimInfo.left : 1 - rimInfo.left];
       solveArm(up, lo, ha, t, w);
-      for (const f of FINGERS) for (let i = 1; i <= 3; i++) bend(s + 'Hand' + f + i, 'z', (s === 'Left' ? 1 : -1) * GRIP_CURL * w * (i === 1 ? 0.9 : 1.1));
-      bend(s + 'HandThumb2', 'z', (s === 'Left' ? 1 : -1) * 0.5 * w);
+      for (const f of FINGERS) for (let i = 1; i <= 3; i++) setBend(s + 'Hand' + f + i, (s === 'Left' ? 1 : -1) * GRIP_CURL * w * (i === 1 ? 0.9 : 1.1));
+      setBend(s + 'HandThumb2', (s === 'Left' ? 1 : -1) * 0.5 * w);
     }
   }
-  const GRIP_CURL = 1.15;
+  const GRIP_CURL = 1.15, fingerRest = {}, armRest = {};
+  function setBend(n, ang) { const b = bone(n); if (!b) return; if (!fingerRest[n]) fingerRest[n] = b.quaternion.clone(); b.quaternion.copy(fingerRest[n]).multiply(pq.setFromAxisAngle(AX.z, ang)); }
 
   function startDriveActions() {
     if (!carMixer) return;
@@ -364,11 +374,11 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
     walkAction?.reset().setEffectiveWeight(1).play(); standAction?.reset().setEffectiveWeight(1).play(); walkW = 0; 
   }
   // ── fall & get-up: key poses (body angle back from upright, hips height, joint bends) ──
-  const HIP_H = 0.74;
+  const HIP_H = 0.74, LEG_UP = 0.33, LEG_LO = 0.34, ANKLE_H = 0.07;
   const KP = {
     stand:  { th: 0,     hy: HIP_H, hip: 0,     knee: 0,   spine: 0,    armOut: 0,    elbow: 0,   neck: 0 },
     flail:  { th: 0.7,   hy: 0.6,   hip: -0.55, knee: 0.7, spine: -0.25, armOut: 1.5, elbow: 0.5, neck: 0.45 },
-    lie:    { th: 1.5,   hy: 0.13,  hip: -0.12, knee: 0.3, spine: 0.05, armOut: 1.2,  elbow: 0.45, neck: 0.4 },
+    lie:    { th: 1.5,   hy: 0.13,  hip: 0.06,  knee: 0.18, spine: 0.05, armOut: 1.2,  elbow: 0.45, neck: 0.4 },
     sit:    { th: 0.5,   hy: 0.15,  hip: -1.08, knee: 0.45, spine: 0.35, armOut: 0.35, elbow: 0.2, neck: 0.15 },
     crouch: { th: -0.3,  hy: 0.44,  hip: -1.45, knee: 2.15, spine: 0.45, armOut: 0.3,  elbow: 0.3, neck: -0.1 },
   };
@@ -385,7 +395,11 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
   }
   function applyBody() {
     const b = mode === 'bail' ? body : KP.stand;
-    walkerTilt.rotation.x = -b.th; walkerTilt.position.y = b.hy;
+    // Hips sit exactly as high as the legs reach, so the feet stay planted on the ice (no floating, no kicking).
+    const thigh = b.th - b.hip, shin = b.knee - thigh;
+    const legH = LEG_UP * Math.cos(thigh) + LEG_LO * Math.cos(shin) + ANKLE_H;
+    const floor = Math.min(0.15, b.hy); // lying/sitting: hips rest on the ice
+    walkerTilt.rotation.x = -b.th; walkerTilt.position.y = mode === 'bail' ? Math.max(floor, legH) : HIP_H;
   }
   function toCar() {
     if (!senRoot || !carModel) return;
@@ -706,6 +720,7 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
       camPitch = clamp(camPitch + dPitch, -1.1, 1.0);
       const yaw = (onFoot ? wheading : a) + fpLook;
       headFront.updateWorldMatrix(true, false); headWorld = headFront.getWorldPosition(new T.Vector3());
+      if (!onFoot && eyeLocal) { car.holder.updateMatrixWorld(true); headWorld = car.holder.localToWorld(eyeLocal.clone()); } // steady eye in the seat: the body can lean without the camera ending up in his arms
       const dir = tmp.set(Math.sin(yaw) * Math.cos(camPitch), Math.sin(camPitch), Math.cos(yaw) * Math.cos(camPitch));
       camera.position.copy(headWorld).addScaledVector(dir, 0.09); camera.position.y += 0.02;
       camera.lookAt(camera.position.x + dir.x, camera.position.y + dir.y, camera.position.z + dir.z);
@@ -752,7 +767,7 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
 
     if (globalThis.__camOverride) { camera.position.fromArray(__camOverride[0]); camera.lookAt(...__camOverride[1]); }
     if (carModel && ++glassTick % (phone ? 8 : 4) === 0) { const v0 = sedanRoot.visible; sedanRoot.visible = false; glassCam.update(renderer, scene); sedanRoot.visible = v0; }
-    setMirrors(firstPerson && !onFoot && senRoot?.parent === carModel);
+    setMirrors(firstPerson && !onFoot && senRoot?.parent === carModel, senRoot?.parent === carModel && mode === 'drive');
     sky.position.copy(camera.position);
     ring.position.set(camera.position.x, 0, camera.position.z);
     ground.position.set(Math.round(camera.position.x / 15) * 15, -0.035, Math.round(camera.position.z / 15) * 15);
@@ -767,7 +782,7 @@ export function createGame({ scene, camera, renderer, lighting, ui, input, flow,
     $('footer span').textContent = t('game.speed', { n: Math.round((mode === 'bail' ? Math.hypot(bvx, bvz) : onFoot ? walkSpeed : speed) * 3.6) });
   }
 
-  if (/dbg/.test(location.search)) globalThis.__g = { bone, get senRoot() { return senRoot; }, get walker() { return walker; }, get walkAction() { return walkAction; }, get walkMixer() { return walkMixer; }, toWalker: (...a) => toWalker(...a), get rim() { return rimInfo; }, mirrors: () => mirrors.map(m => { const p = m.refl.target.getWorldPosition(new T.Vector3()), d = new T.Vector3(0, 0, 1).applyQuaternion(m.refl.target.getWorldQuaternion(new T.Quaternion())); return [m.mesh.userData?.name || m.mesh.type, p.toArray().map(v => +v.toFixed(2)), d.toArray().map(v => +v.toFixed(2)), m.mesh.material === m.fpMat]; }), setVel: (sp) => { vx = Math.sin(a) * sp; vz = Math.cos(a) * sp; }, renderer, scene, heads, ground, get st() { return { wx, wz, wheading, camYaw, footYaw, footOffset, x, z, a, mode, cam: camera.position.toArray(), look: look.toArray(), walker: walker.position.toArray(), sen: senRoot && senRoot.getWorldPosition(new T.Vector3()).toArray() }; }, setMode: (m) => (mode = m), T };
+  if (/dbg/.test(location.search)) globalThis.__g = { bone, get senRoot() { return senRoot; }, get walker() { return walker; }, get walkAction() { return walkAction; }, get walkMixer() { return walkMixer; }, toWalker: (...a) => toWalker(...a), startBail: () => { mode = 'bail'; bailT = 0; getUpT = -1; bvx = 0; bvz = 0; bspin = 0; }, handGap: () => rimInfo && ['Left', 'Right'].map(sd => { const h = bone(sd + 'Hand').getWorldPosition(new T.Vector3()), t = rimInfo.pts[sd === 'Left' ? rimInfo.left : 1 - rimInfo.left].clone().applyMatrix4(steerWheel.matrixWorld); return +h.distanceTo(t).toFixed(3); }), get rim() { return rimInfo; }, mirrors: () => mirrors.map(m => { const p = m.refl.target.getWorldPosition(new T.Vector3()), d = new T.Vector3(0, 0, 1).applyQuaternion(m.refl.target.getWorldQuaternion(new T.Quaternion())); return [m.mesh.userData?.name || m.mesh.type, p.toArray().map(v => +v.toFixed(2)), d.toArray().map(v => +v.toFixed(2)), m.mesh.material === m.fpMat]; }), setVel: (sp) => { vx = Math.sin(a) * sp; vz = Math.cos(a) * sp; }, renderer, scene, heads, ground, get st() { return { wx, wz, wheading, camYaw, footYaw, footOffset, x, z, a, mode, cam: camera.position.toArray(), look: look.toArray(), walker: walker.position.toArray(), sen: senRoot && senRoot.getWorldPosition(new T.Vector3()).toArray() }; }, setMode: (m) => (mode = m), T };
   update(0.016);
   return {
     update,
