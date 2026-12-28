@@ -46,7 +46,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #2563c9;outline-offse
 <p id="ask" aria-live="polite"></p>
 <div id="swatch" role="img" aria-label="Kleurvlak dat je met de schuif verandert"></div>
 <div id="slide"><label for="s">Schuif tot het voor jou klopt</label>
-<input type="range" id="s" min="0" max="100" step="1" aria-describedby="fb"></div>
+<input type="range" id="s" min="0" max="100" step="0.25" aria-describedby="fb"></div>
 <div id="answer" hidden></div>
 <div id="odd" hidden><div id="grid"></div><button id="none" class="alt">Ik zie geen verschil</button></div>
 <p id="fb" aria-live="polite"></p>
@@ -68,20 +68,20 @@ const css=c=>`rgb(${c.map(v=>{v=Math.min(1,v);return Math.round(255*(v<=.0031308
 const lum=l=>.2126*l[0]+.7152*l[1]+.0722*l[2];
 const O=(n,x,y)=>{const a=lin(x),b=lin(y),f=lum(a)/lum(b);return {n,odd:1,a:css(a),b:css(b.map(v=>v*f))};};
 const SL=[
-{n:'Rood naar oranje',q:'Schuif tot dit net geen rood meer is, maar oranje.',from:0,to:55,ok:[10,28],c:hue(100,50)},
-{n:'Donkerrood naar paars',q:'Schuif tot dit net geen donkerrood meer is.',from:0,to:-70,ok:[-20,-45],c:hue(100,20)},
-{n:'Bordeaux naar roze',q:'Schuif tot dit net geen bordeaux meer is, maar roze.',from:12,to:88,ok:[35,60],c:v=>`hsl(330,100%,${v}%)`},
-{n:'Puur rood',q:'Maak puur rood: niet oranje en niet roze.',from:-40,to:40,ok:[-12,12],c:hue(100,45),pure:1},
-{n:'Paars naar roze',q:'Schuif tot dit net geen paars meer is, maar roze.',from:270,to:340,ok:[288,318],c:hue(85,62)},
-{n:'Rood naar lichtroze',q:'Schuif tot dit net geen rood meer is, maar roze.',from:45,to:95,ok:[62,82],c:v=>`hsl(0,90%,${v}%)`}
+{n:'Rood naar oranje',q:'Schuif tot dit net geen rood meer is, maar oranje.',from:0,to:55,ok:[11,20],c:hue(100,50)},
+{n:'Donkerrood naar paarsrood',q:'Schuif tot dit net geen donkerrood meer is, maar paarsrood.',from:0,to:-70,ok:[-24,-36],c:hue(100,20)},
+{n:'Bordeaux naar roze',q:'Schuif tot dit net geen bordeaux meer is, maar roze.',from:12,to:88,ok:[42,54],c:v=>`hsl(330,100%,${v}%)`},
+{n:'Puur rood',q:'Maak puur rood: niet oranje en niet roze.',from:-40,to:40,ok:[-6,6],c:hue(100,45),pure:1},
+{n:'Paars naar roze',q:'Schuif tot dit net geen paars meer is, maar roze.',from:270,to:340,ok:[297,309],c:hue(85,62)},
+{n:'Rood naar lichtroze',q:'Schuif tot dit net geen rood meer is, maar roze.',from:45,to:95,ok:[68,76],c:v=>`hsl(0,90%,${v}%)`}
 ];
 const OD=[
-O('Roze of grijs','#F2A6C0','#BEBEBE'),
-O('Bordeaux of paars','#660033','#660066'),
-O('Rood of rozerood','#C62828','#C62870'),
-O('Bordeaux of bruin','#660033','#5A2D0C'),
-O('Bordeaux of donkerrood','#660033','#660000'),
-O('Rood of iets rozer rood','#C62828','#C6284A')
+O('Roze of grijzer roze','#F2A6C0','#DDB0BF'),
+O('Bordeaux of paarser bordeaux','#660033','#660043'),
+O('Rood of rozer rood','#C62828','#C62839'),
+O('Bordeaux of bruiner bordeaux','#660033','#630C29'),
+O('Bordeaux of roder bordeaux','#660033','#660029'),
+O('Rood of net iets rozer rood','#C62828','#C62833')
 ];
 const Q=SL.flatMap((q,k)=>[q,OD[k]]);
 let i,res,moved,done,oddAt;
@@ -133,7 +133,7 @@ function finish(){
 $('game').hidden=true;$('end').hidden=false;
 const cnt=o=>Q.filter((q,k)=>!!q.odd===o&&good(q,res[k])).length,s=cnt(false),v=cnt(true);
 $('score').textContent=`${s+v} / ${Q.length}`;
-$('verdict').textContent=`Schuiven: ${s} van ${SL.length}. Vakjes: ${v} van ${OD.length}. `+(v>=5?(s>=4?'Je ziet de verschillen en legt de grenzen zoals verwacht.':'Je ziet de verschillen goed, maar legt de grenzen ergens anders.'):'Je miste meerdere verschillen. Probeer het nog eens met het scherm op vol licht.');
+$('verdict').textContent=`Schuiven: ${s} van ${SL.length}. Vakjes: ${v} van ${OD.length}. `+(v>=4?(s>=4?'Je ziet de verschillen en legt de grenzen zoals verwacht.':'Je ziet de verschillen goed, maar legt de grenzen ergens anders.'):'Je miste meerdere kleine verschillen. Dat is niet gek, ze zijn moeilijk. Probeer het nog eens met het scherm op vol licht.');
 $('list').innerHTML=Q.map((q,k)=>{const ok=good(q,res[k]);return `<div class="row"><div class="head"><strong>${q.n}</strong><span class="${ok?'good':'bad'}">${ok?'Goed':'Fout'}</span></div>${q.odd?`<div class="two"><i style="background:${q.a}"></i><i style="background:${q.b}"></i></div>`:bar(q,res[k])}</div>`;}).join('');
 }
 function start(){i=0;res=[];$('end').hidden=true;$('game').hidden=false;show();}
