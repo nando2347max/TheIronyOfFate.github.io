@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<title>Kleurentest</title>
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:#e6e6e6;color:#1c1c1c;font:16px/1.5 system-ui,sans-serif}
+main{max-width:400px;margin:0 auto;padding:24px 20px 40px}
+h1{font-size:22px;font-weight:600;margin:0 0 4px}
+p{margin:0 0 12px}
+.sub{font-size:14px;color:#555}
+#ask{font-size:18px;font-weight:600;min-height:54px}
+#swatch{height:min(45vh,280px);border-radius:12px}
+label{display:block;font-size:14px;color:#555;margin:20px 0 8px}
+input{width:100%;height:44px;margin:0;accent-color:#444}
+#err{font-size:14px;color:#a00000;min-height:22px;margin:4px 0}
+button{width:100%;min-height:48px;margin-top:12px;font:inherit;font-weight:600;border-radius:8px;border:1px solid #333;background:#1c1c1c;color:#fff;cursor:pointer}
+button.alt{background:none;color:#1c1c1c}
+button:focus-visible,input:focus-visible{outline:3px solid #2563c9;outline-offset:2px}
+.row{padding:16px 0;border-bottom:1px solid #c4c4c4}
+.head{display:flex;justify-content:space-between;gap:12px;margin-bottom:8px}
+.head span{font-size:14px;color:#555;text-align:right}
+.boxes{display:flex;gap:8px}.boxes>div{flex:1;font-size:14px;color:#555}
+.box{height:64px;border-radius:8px}
+#own{font-weight:600;margin-top:16px}
+</style>
+</head>
+<body>
+<main>
+<h1>Kleurentest</h1>
+<p class="sub">Zet nachtmodus en True Tone uit. Er zijn geen foute antwoorden.</p>
+<section id="game">
+<p id="step" class="sub"></p>
+<p id="ask" aria-live="polite"></p>
+<div id="swatch" role="img" aria-label="Kleurvlak dat je met de schuif verandert"></div>
+<label for="s">Schuif tot het voor jou klopt</label>
+<input type="range" id="s" min="0" max="100" step="1" aria-describedby="err">
+<p id="err" aria-live="polite"></p>
+<button id="next">Dit is hem</button>
+</section>
+<section id="mid" hidden>
+<p><strong>Speler 1 is klaar.</strong> Geef het scherm aan speler 2 om te vergelijken, of bekijk alleen deze uitslag.</p>
+<button id="two">Speler 2 begint</button>
+<button id="solo" class="alt">Bekijk uitslag</button>
+</section>
+<section id="end" hidden>
+<div id="list"></div>
+<p id="own" aria-live="polite"></p>
+<button id="again" class="alt">Opnieuw</button>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const T=[
+{q:'Maak puur rood: niet oranje en niet roze.',n:'Puur rood',lo:-30,hi:30,tol:8,c:v=>`hsl(${(v+360)%360},100%,45%)`},
+{q:'Stop waar deze donkere kleur net geen rood meer is.',n:'Grens van donkerrood',lo:-60,hi:0,tol:10,c:v=>`hsl(${(v+360)%360},100%,20%)`},
+{q:'Stop waar deze kleur net roze wordt.',n:'Grens van roze',lo:10,hi:85,tol:10,c:v=>`hsl(330,100%,${v}%)`}
+];
+const order=[0,1,2,1,2,0];
+let turn,k,moved,res;
+const only=id=>['game','mid','end'].forEach(x=>$(x).hidden=x!==id);
+const val=()=>{const t=T[order[k]];return t.lo+(t.hi-t.lo)*$('s').value/100;};
+const paint=()=>{$('swatch').style.background=T[order[k]].c(val());};
+function show(){
+  only('game');moved=false;$('err').textContent='';
+  $('step').textContent=`Speler ${turn+1}, vraag ${k+1} van 6`;
+  $('ask').textContent=T[order[k]].q;
+  $('s').value=Math.round(Math.random()*20)+(Math.random()<.5?0:80);
+  paint();
+}
+function begin(t){turn=t;k=0;res[t]=[[],[],[]];show();}
+function reset(){res=[];begin(0);}
+$('s').oninput=()=>{moved=true;$('err').textContent='';paint();};
+$('next').onclick=()=>{
+  if(!moved){$('err').textContent='Verschuif eerst de schuif.';return;}
+  res[turn][order[k]].push(val());
+  if(++k<6)show();else if(turn===0)only('mid');else finish();
+};
+$('two').onclick=()=>begin(1);
+$('solo').onclick=finish;
+$('again').onclick=reset;
+function finish(){
+  only('end');
+  const avg=a=>(a[0]+a[1])/2,spr=a=>Math.abs(a[0]-a[1]);
+  $('list').innerHTML=T.map((t,j)=>{
+    let txt='';
+    if(res[1]){
+      const a=res[0][j],b=res[1][j],d=Math.abs(avg(a)-avg(b));
+      txt=d<=t.tol?'Bijna gelijk':d<=Math.max(spr(a),spr(b))?'Verschil, maar jullie twijfelden zelf ook':'Duidelijk verschil';
+    }
+    return `<div class="row"><div class="head"><strong>${t.n}</strong><span>${txt}</span></div><div class="boxes">${res.map((r,p)=>`<div><div class="box" style="background:${t.c(avg(r[j]))}"></div>Speler ${p+1}</div>`).join('')}</div></div>`;
+  }).join('');
+  $('own').textContent=res.map((r,p)=>`Voor speler ${p+1} is #660033 ${avg(r[2])<=20?'al roze':'nog geen roze'}.`).join(' ');
+}
+reset();
+</script>
+</body>
+</html>
