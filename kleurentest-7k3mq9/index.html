@@ -22,6 +22,10 @@ input{width:100%;height:44px;margin:0;accent-color:#444}
 button{width:100%;min-height:48px;margin-top:12px;font:inherit;font-weight:600;border-radius:8px;border:1px solid #333;background:#1c1c1c;color:#fff;cursor:pointer}
 button.alt{background:none;color:#1c1c1c}
 button:focus-visible,input:focus-visible{outline:3px solid #2563c9;outline-offset:2px}
+#grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:320px;margin:0 auto}
+#grid button{aspect-ratio:1;margin:0;padding:0;min-height:0;border:0}
+#grid button.right{outline:4px solid #1c1c1c;outline-offset:-1px}
+.two{display:flex;gap:8px;margin-top:10px}.two i{flex:1;height:36px;border-radius:6px}
 #fb{min-height:52px;margin:12px 0 0;font-weight:600}
 .good{color:#0b5c22}.bad{color:#a00000}
 .bar{position:relative;height:36px;border-radius:6px;margin:26px 0 6px}
@@ -44,13 +48,14 @@ button:focus-visible,input:focus-visible{outline:3px solid #2563c9;outline-offse
 <div id="slide"><label for="s">Schuif tot het voor jou klopt</label>
 <input type="range" id="s" min="0" max="100" step="1" aria-describedby="fb"></div>
 <div id="answer" hidden></div>
+<div id="odd" hidden><div id="grid"></div><button id="none" class="alt">Ik zie geen verschil</button></div>
 <p id="fb" aria-live="polite"></p>
 <button id="next">Dit is hem</button>
 </section>
 <section id="end" hidden>
 <p id="score"></p>
 <p id="verdict" aria-live="polite"></p>
-<p class="sub">Het omlijnde stuk is goed.</p>
+<p class="sub">Bij de balken is het omlijnde stuk goed.</p>
 <div id="list"></div>
 <button id="again">Opnieuw</button>
 </section>
@@ -58,7 +63,11 @@ button:focus-visible,input:focus-visible{outline:3px solid #2563c9;outline-offse
 <script>
 const $=id=>document.getElementById(id);
 const hue=(s,l)=>v=>`hsl(${(v+360)%360},${s}%,${l}%)`;
-const Q=[
+const lin=h=>[1,3,5].map(k=>{const v=parseInt(h.substr(k,2),16)/255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;});
+const css=c=>`rgb(${c.map(v=>{v=Math.min(1,v);return Math.round(255*(v<=.0031308?12.92*v:1.055*v**(1/2.4)-.055));}).join(',')})`;
+const lum=l=>.2126*l[0]+.7152*l[1]+.0722*l[2];
+const O=(n,x,y)=>{const a=lin(x),b=lin(y),f=lum(a)/lum(b);return {n,odd:1,a:css(a),b:css(b.map(v=>v*f))};};
+const SL=[
 {n:'Rood naar oranje',q:'Schuif tot dit net geen rood meer is, maar oranje.',from:0,to:55,ok:[10,28],c:hue(100,50)},
 {n:'Donkerrood naar paars',q:'Schuif tot dit net geen donkerrood meer is.',from:0,to:-70,ok:[-20,-45],c:hue(100,20)},
 {n:'Bordeaux naar roze',q:'Schuif tot dit net geen bordeaux meer is, maar roze.',from:12,to:88,ok:[35,60],c:v=>`hsl(330,100%,${v}%)`},
@@ -66,11 +75,30 @@ const Q=[
 {n:'Paars naar roze',q:'Schuif tot dit net geen paars meer is, maar roze.',from:270,to:340,ok:[288,318],c:hue(85,62)},
 {n:'Rood naar lichtroze',q:'Schuif tot dit net geen rood meer is, maar roze.',from:45,to:95,ok:[62,82],c:v=>`hsl(0,90%,${v}%)`}
 ];
-let i,res,moved,done;
+const OD=[
+O('Roze of grijs','#F2A6C0','#BEBEBE'),
+O('Bordeaux of paars','#660033','#660066'),
+O('Rood of rozerood','#C62828','#C62870'),
+O('Bordeaux of bruin','#660033','#5A2D0C'),
+O('Bordeaux of donkerrood','#660033','#660000'),
+O('Rood of iets rozer rood','#C62828','#C6284A')
+];
+const Q=SL.flatMap((q,k)=>[q,OD[k]]);
+let i,res,moved,done,oddAt;
+for(let k=0;k<9;k++){const b=document.createElement('button');b.setAttribute('aria-label','Vakje '+(k+1));b.onclick=()=>pick(k===oddAt);$('grid').append(b);}
+$('none').onclick=()=>pick(false);
+function pick(ok){
+if(done)return;
+done=true;res.push(ok);
+$('none').hidden=true;$('grid').children[oddAt].className='right';
+$('fb').textContent=ok?'Goed!':'Fout: het omlijnde vakje was anders.';
+$('fb').className=ok?'good':'bad';
+$('next').hidden=false;$('next').textContent=i<Q.length-1?'Volgende':'Bekijk eindscore';
+}
 const at=(q,p)=>q.from+(q.to-q.from)*p/100;
 const pos=(q,v)=>(v-q.from)/(q.to-q.from)*100;
 const paint=()=>{$('swatch').style.background=Q[i].c(at(Q[i],+$('s').value));};
-const good=(q,p)=>p>=pos(q,q.ok[0])-.01&&p<=pos(q,q.ok[1])+.01;
+const good=(q,p)=>q.odd?p:p>=pos(q,q.ok[0])-.01&&p<=pos(q,q.ok[1])+.01;
 function bar(q,p){
 const g=Array.from({length:21},(_,k)=>q.c(at(q,k*5))).join(','),a=pos(q,q.ok[0]),b=pos(q,q.ok[1]);
 return `<div class="bar" style="background:linear-gradient(90deg,${g})"><div class="zone" style="left:${a}%;width:${b-a}%"></div><div class="me" style="left:${p}%">jij</div></div>`;
@@ -78,9 +106,14 @@ return `<div class="bar" style="background:linear-gradient(90deg,${g})"><div cla
 function show(){
 const q=Q[i];moved=done=false;
 $('step').textContent=`Vraag ${i+1} van ${Q.length}`;
-$('ask').textContent=q.q;
-$('slide').hidden=false;$('answer').hidden=true;
-$('fb').textContent='';$('fb').className='';
+$('ask').textContent=q.odd?'Tik op het vakje met een andere kleur.':q.q;
+$('slide').hidden=$('swatch').hidden=!!q.odd;$('odd').hidden=!q.odd;$('answer').hidden=true;
+$('fb').textContent='';$('fb').className='';$('next').hidden=!!q.odd;$('none').hidden=false;
+if(q.odd){
+oddAt=Math.floor(Math.random()*9);
+[...$('grid').children].forEach((b,k)=>{b.className='';b.style.background=k===oddAt?q.b:q.a;});
+return;
+}
 $('next').textContent='Dit is hem';
 $('s').value=q.pure?(Math.random()<.5?5:95):0;
 paint();
@@ -98,10 +131,10 @@ $('next').textContent=i<Q.length-1?'Volgende':'Bekijk eindscore';
 };
 function finish(){
 $('game').hidden=true;$('end').hidden=false;
-const n=Q.filter((q,k)=>good(q,res[k])).length;
-$('score').textContent=`${n} / ${Q.length}`;
-$('verdict').textContent=n===Q.length?'Perfect: al jouw grenzen kloppen.':n>=4?'Goed: de meeste grenzen kloppen.':n>=2?'Matig: jouw grenzen liggen vaak ergens anders.':'Laag: jij legt de grenzen bijna overal anders.';
-$('list').innerHTML=Q.map((q,k)=>{const ok=good(q,res[k]);return `<div class="row"><div class="head"><strong>${q.n}</strong><span class="${ok?'good':'bad'}">${ok?'Goed':'Fout'}</span></div>${bar(q,res[k])}</div>`;}).join('');
+const cnt=o=>Q.filter((q,k)=>!!q.odd===o&&good(q,res[k])).length,s=cnt(false),v=cnt(true);
+$('score').textContent=`${s+v} / ${Q.length}`;
+$('verdict').textContent=`Schuiven: ${s} van ${SL.length}. Vakjes: ${v} van ${OD.length}. `+(v>=5?(s>=4?'Je ziet de verschillen en legt de grenzen zoals verwacht.':'Je ziet de verschillen goed, maar legt de grenzen ergens anders.'):'Je miste meerdere verschillen. Probeer het nog eens met het scherm op vol licht.');
+$('list').innerHTML=Q.map((q,k)=>{const ok=good(q,res[k]);return `<div class="row"><div class="head"><strong>${q.n}</strong><span class="${ok?'good':'bad'}">${ok?'Goed':'Fout'}</span></div>${q.odd?`<div class="two"><i style="background:${q.a}"></i><i style="background:${q.b}"></i></div>`:bar(q,res[k])}</div>`;}).join('');
 }
 function start(){i=0;res=[];$('end').hidden=true;$('game').hidden=false;show();}
 $('again').onclick=start;
