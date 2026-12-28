@@ -22,82 +22,121 @@ input{width:100%;height:44px;margin:0;accent-color:#444}
 button{width:100%;min-height:48px;margin-top:12px;font:inherit;font-weight:600;border-radius:8px;border:1px solid #333;background:#1c1c1c;color:#fff;cursor:pointer}
 button.alt{background:none;color:#1c1c1c}
 button:focus-visible,input:focus-visible{outline:3px solid #2563c9;outline-offset:2px}
-.row{padding:16px 0;border-bottom:1px solid #c4c4c4}
-.head{display:flex;justify-content:space-between;gap:12px;margin-bottom:8px}
-.head span{font-size:14px;color:#555;text-align:right}
-.boxes{display:flex;gap:8px}.boxes>div{flex:1;font-size:14px;color:#555}
-.box{height:64px;border-radius:8px}
-#own{font-weight:600;margin-top:16px}
+#grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:320px;margin:0 auto}
+#grid button{aspect-ratio:1;margin:0;padding:0;min-height:0;border:0}
+#grid button.right{outline:4px solid #1c1c1c;outline-offset:-1px}
+#pair{display:flex;border-radius:12px;overflow:hidden}
+#pair>div{flex:1;height:min(38vh,240px)}
+.caps{display:flex;font-size:14px;color:#555;margin-top:4px}.caps span{flex:1}
+#fb{min-height:52px;margin:16px 0 0;font-weight:600}
+.good{color:#0b5c22}.bad{color:#a00000}
+.row{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid #c4c4c4;font-size:15px}
+.row i{width:26px;height:26px;border-radius:5px;flex:none}.row b{flex:1;font-weight:400}
+#score{font-size:48px;font-weight:700;line-height:1.1;margin:12px 0 4px}
 </style>
 </head>
 <body>
 <main>
 <h1>Kleurentest</h1>
-<p class="sub">Zet nachtmodus en True Tone uit. Er zijn geen foute antwoorden.</p>
 <section id="game">
+<p class="sub">Zet nachtmodus en True Tone uit.</p>
 <p id="step" class="sub"></p>
 <p id="ask" aria-live="polite"></p>
-<div id="swatch" role="img" aria-label="Kleurvlak dat je met de schuif verandert"></div>
-<label for="s">Schuif tot het voor jou klopt</label>
-<input type="range" id="s" min="0" max="100" step="1" aria-describedby="err">
-<p id="err" aria-live="polite"></p>
-<button id="next">Dit is hem</button>
-</section>
-<section id="mid" hidden>
-<p><strong>Speler 1 is klaar.</strong> Geef het scherm aan speler 2 om te vergelijken, of bekijk alleen deze uitslag.</p>
-<button id="two">Speler 2 begint</button>
-<button id="solo" class="alt">Bekijk uitslag</button>
+<div id="slide">
+<div id="pair"><div id="target" role="img" aria-label="Voorbeeldkleur"></div><div id="swatch" role="img" aria-label="Jouw kleur"></div></div>
+<div class="caps" id="caps"><span>Voorbeeld</span><span>Jouw kleur</span></div>
+<label for="s">Schuif tot het klopt</label>
+<input type="range" id="s" min="0" max="100" step="1" aria-describedby="fb">
+</div>
+<div id="odd"><div id="grid"></div><button id="none" class="alt">Ik zie geen verschil</button></div>
+<p id="fb" aria-live="polite"></p>
+<button id="next">Controleer</button>
 </section>
 <section id="end" hidden>
+<p id="score"></p>
+<p id="verdict" aria-live="polite"></p>
 <div id="list"></div>
-<p id="own" aria-live="polite"></p>
-<button id="again" class="alt">Opnieuw</button>
+<button id="again">Opnieuw</button>
 </section>
 </main>
 <script>
 const $=id=>document.getElementById(id);
-const T=[
-{q:'Maak puur rood: niet oranje en niet roze.',n:'Puur rood',lo:-30,hi:30,tol:8,c:v=>`hsl(${(v+360)%360},100%,45%)`},
-{q:'Stop waar deze donkere kleur net geen rood meer is.',n:'Grens van donkerrood',lo:-60,hi:0,tol:10,c:v=>`hsl(${(v+360)%360},100%,20%)`},
-{q:'Stop waar deze kleur net roze wordt.',n:'Grens van roze',lo:10,hi:85,tol:10,c:v=>`hsl(330,100%,${v}%)`}
+const hex=h=>[1,3,5].map(k=>parseInt(h.substr(k,2),16)/255);
+const hsl=(h,s,l)=>{const f=n=>{const k=(n+((h+360)%360)/30)%12;return l-s*Math.min(l,1-l)*Math.max(-1,Math.min(k-3,9-k,1));};return [f(0),f(8),f(4)];};
+const lin=c=>c.map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);
+const enc=c=>c.map(v=>{v=Math.min(1,v);return v<=.0031308?12.92*v:1.055*v**(1/2.4)-.055;});
+const css=c=>`rgb(${c.map(v=>Math.round(v*255)).join(',')})`;
+const lum=l=>.2126*l[0]+.7152*l[1]+.0722*l[2];
+function lab(c){const [r,g,b]=lin(c),f=t=>t>.008856?Math.cbrt(t):7.787*t+16/116;
+const x=f((.4124*r+.3576*g+.1805*b)/.9505),y=f(.2126*r+.7152*g+.0722*b),z=f((.0193*r+.1192*g+.9505*b)/1.089);return [116*y-16,500*(x-y),200*(y-z)];}
+const dE=(a,b)=>Math.hypot(...lab(a).map((v,i)=>v-lab(b)[i]));
+const S=(n,q,lo,hi,want,c,match)=>({n,q,lo,hi,want,c,match});
+const O=(n,a,b)=>({n,a:hex(a),b:enc(lin(hex(b)).map(v=>v*lum(lin(hex(a)))/lum(lin(hex(b)))))});
+const Q=[
+O('Roze of grijs','#F2A6C0','#BEBEBE'),
+S('Bordeaux namaken','Maak rechts dezelfde kleur als links.',-75,15,-30,v=>hsl(v,1,.2),1),
+O('Bordeaux of paars','#660033','#660066'),
+O('Bordeaux of bruin','#660033','#5A2D0C'),
+S('Puur rood','Maak puur rood: niet oranje en niet roze.',-40,40,0,v=>hsl(v,1,.45),0),
+O('Rood of rozerood','#C62828','#C62870'),
+S('Roze namaken','Maak rechts dezelfde kleur als links.',35,95,72,v=>hsl(330,1,v/100),1),
+O('Bordeaux of donkerrood','#660033','#660000'),
+S('Rozerood namaken','Maak rechts dezelfde kleur als links.',-60,30,-18,v=>hsl(v,.8,.5),1),
+O('Rood of iets rozer rood','#C62828','#C6284A')
 ];
-const order=[0,1,2,1,2,0];
-let turn,k,moved,res;
-const only=id=>['game','mid','end'].forEach(x=>$(x).hidden=x!==id);
-const val=()=>{const t=T[order[k]];return t.lo+(t.hi-t.lo)*$('s').value/100;};
-const paint=()=>{$('swatch').style.background=T[order[k]].c(val());};
+const PURE=12,MATCH=12;
+let i,res,moved,done,oddAt;
+const val=()=>Q[i].lo+(Q[i].hi-Q[i].lo)*$('s').value/100;
+const paint=()=>{$('swatch').style.background=css(Q[i].c(val()));};
+for(let k=0;k<9;k++){const b=document.createElement('button');b.setAttribute('aria-label','Vakje '+(k+1));b.onclick=()=>{if(!done)judge(k===oddAt);};$('grid').append(b);}
 function show(){
-  only('game');moved=false;$('err').textContent='';
-  $('step').textContent=`Speler ${turn+1}, vraag ${k+1} van 6`;
-  $('ask').textContent=T[order[k]].q;
-  $('s').value=Math.round(Math.random()*20)+(Math.random()<.5?0:80);
-  paint();
+const q=Q[i],sl=!!q.c;moved=done=false;
+$('step').textContent=`Vraag ${i+1} van ${Q.length}`;
+$('ask').textContent=sl?q.q:'Tik op het vakje met een andere kleur.';
+$('slide').hidden=!sl;$('odd').hidden=sl;$('none').hidden=false;
+$('fb').textContent='';$('fb').className='';
+$('next').hidden=!sl;$('next').textContent='Controleer';
+if(sl){
+$('s').disabled=false;$('target').hidden=$('caps').hidden=!q.match;
+if(q.match)$('target').style.background=css(q.c(q.want));
+$('s').value=Math.round(Math.random()*8)+(Math.random()<.5?0:92);paint();
+}else{
+oddAt=Math.floor(Math.random()*9);
+[...$('grid').children].forEach((b,k)=>{b.className='';b.style.background=css(k===oddAt?q.b:q.a);});
 }
-function begin(t){turn=t;k=0;res[t]=[[],[],[]];show();}
-function reset(){res=[];begin(0);}
-$('s').oninput=()=>{moved=true;$('err').textContent='';paint();};
+}
+function judge(ok){
+const q=Q[i];done=true;res.push(ok);
+let t=ok?'Goed!':'Fout. ';
+if(q.c){
+$('s').disabled=true;
+if(!ok&&!q.match){t+=val()<0?'Jouw rood is te roze. ':'Jouw rood is te oranje. ';t+='Links zie je puur rood.';$('target').hidden=$('caps').hidden=false;$('target').style.background=css(q.c(q.want));}
+else if(!ok)t+='De kleuren zijn nog niet gelijk.';
+}else{
+$('none').hidden=true;$('grid').children[oddAt].className='right';
+if(!ok)t+='Het omlijnde vakje was anders.';
+}
+$('fb').textContent=t;$('fb').className=ok?'good':'bad';
+$('next').hidden=false;$('next').textContent=i<Q.length-1?'Volgende':'Bekijk eindscore';
+}
+$('s').oninput=()=>{moved=true;$('fb').textContent='';paint();};
+$('none').onclick=()=>{if(!done)judge(false);};
 $('next').onclick=()=>{
-  if(!moved){$('err').textContent='Verschuif eerst de schuif.';return;}
-  res[turn][order[k]].push(val());
-  if(++k<6)show();else if(turn===0)only('mid');else finish();
+if(done){++i<Q.length?show():finish();return;}
+if(!moved){$('fb').textContent='Verschuif eerst de schuif.';return;}
+const q=Q[i];judge(q.match?dE(q.c(val()),q.c(q.want))<=MATCH:Math.abs(val())<=PURE);
 };
-$('two').onclick=()=>begin(1);
-$('solo').onclick=finish;
-$('again').onclick=reset;
 function finish(){
-  only('end');
-  const avg=a=>(a[0]+a[1])/2,spr=a=>Math.abs(a[0]-a[1]);
-  $('list').innerHTML=T.map((t,j)=>{
-    let txt='';
-    if(res[1]){
-      const a=res[0][j],b=res[1][j],d=Math.abs(avg(a)-avg(b));
-      txt=d<=t.tol?'Bijna gelijk':d<=Math.max(spr(a),spr(b))?'Verschil, maar jullie twijfelden zelf ook':'Duidelijk verschil';
-    }
-    return `<div class="row"><div class="head"><strong>${t.n}</strong><span>${txt}</span></div><div class="boxes">${res.map((r,p)=>`<div><div class="box" style="background:${t.c(avg(r[j]))}"></div>Speler ${p+1}</div>`).join('')}</div></div>`;
-  }).join('');
-  $('own').textContent=res.map((r,p)=>`Voor speler ${p+1} is #660033 ${avg(r[2])<=20?'al roze':'nog geen roze'}.`).join(' ');
+$('game').hidden=true;$('end').hidden=false;
+const n=res.filter(Boolean).length;
+$('score').textContent=`${n} / ${Q.length}`;
+$('verdict').textContent=n>=9?'Heel goed: je ziet deze kleuren scherp.':n>=7?'Goed: je miste alleen een paar vragen.':n>=5?'Matig: je miste meerdere vragen. Probeer het nog eens met het scherm op vol licht.':'Laag: je haalt deze kleuren vaak door elkaar. Blijft dat zo, laat je ogen dan testen bij een optometrist.';
+$('list').innerHTML=Q.map((q,k)=>{const c=q.c?[q.c(q.want)]:[q.a,q.b];
+return `<div class="row">${c.map(x=>`<i style="background:${css(x)}"></i>`).join('')}<b>${q.n}</b><span class="${res[k]?'good':'bad'}">${res[k]?'Goed':'Fout'}</span></div>`;}).join('');
 }
-reset();
+function start(){i=0;res=[];$('end').hidden=true;$('game').hidden=false;show();}
+$('again').onclick=start;
+start();
 </script>
 </body>
 </html>
