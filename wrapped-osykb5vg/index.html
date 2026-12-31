@@ -1,0 +1,469 @@
+<!DOCTYPE html><html lang="en" style="color-scheme:dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex, nofollow, noarchive"><meta name="referrer" content="no-referrer"><title>Porn addiction wrapped</title>
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{font-family:"Avenir Next","Avenir",system-ui,sans-serif;background:var(--bg);color:var(--fg);transition:background .5s,color .5s;overflow:hidden;--bg:#1b1036;--fg:#ffe9d6;--hi:#ff6b4a}
+#bars{position:fixed;top:14px;left:16px;right:16px;display:flex;gap:4px;z-index:3}
+#bars i{flex:1;height:4px;border-radius:2px;background:color-mix(in srgb,var(--fg) 28%,transparent);overflow:hidden}
+#bars i b{display:block;height:100%;width:0;background:var(--fg)}
+#ctl{position:fixed;top:28px;right:16px;z-index:4;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+button{font:600 14px/1 inherit;font-family:inherit;color:var(--fg);background:color-mix(in srgb,var(--fg) 14%,transparent);border:0;border-radius:99px;padding:11px 15px;cursor:pointer}
+button:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
+#demo{position:fixed;bottom:16px;left:16px;z-index:4;font-weight:700;font-size:14px}
+section{position:fixed;inset:0;padding:88px 24px 40px;display:none;flex-direction:column;justify-content:center;align-items:center}
+section.on{display:flex}
+section>div{width:min(560px,100%)}
+h1,.n,h2{font-family:"Avenir Next Condensed","Arial Narrow",Impact,sans-serif;font-weight:800;line-height:.95;letter-spacing:-.01em}
+h1{font-size:clamp(54px,14vmin,112px)}
+h2{font-size:clamp(30px,6.5vmin,48px);line-height:1.05;margin-bottom:22px;text-wrap:balance}
+.n{font-size:clamp(84px,25vmin,190px);color:var(--hi);font-variant-numeric:tabular-nums}
+p{font-size:19px;line-height:1.45;margin-top:18px;max-width:46ch}
+#go{background:var(--hi);color:#1b1036;font-size:19px;padding:18px 30px;margin-top:32px}
+.on h1,.on h2,.on .n,.on p,.on .v{animation:up .6s cubic-bezier(.2,.8,.2,1) both}.on p{animation-delay:.25s}.on .v{animation-delay:.12s}
+@keyframes up{from{opacity:0;transform:translateY(26px)}}
+#cal{display:grid;grid-template-columns:repeat(auto-fill,minmax(13px,1fr));gap:4px}
+#cal i{aspect-ratio:1;border-radius:50%;background:color-mix(in srgb,var(--fg) 18%,transparent)}
+.row{display:grid;grid-template-columns:52px 1fr 52px;align-items:center;gap:12px;font-weight:600;font-size:17px;margin:9px 0}
+.row u{display:block;height:22px;border-radius:4px;background:var(--fg);min-width:3px}.row.top u{background:var(--hi)}.row span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+ol{list-style:none;padding:0}li{display:flex;gap:16px;align-items:baseline;font-weight:700;font-size:clamp(22px,5vmin,34px);padding:9px 0;overflow-wrap:anywhere}
+li em{font-style:normal;color:var(--hi);width:1.1em}li small{margin-left:auto;font-size:16px;font-weight:600;white-space:nowrap}
+.hide .s{filter:blur(11px);user-select:none}
+.card{display:flex;gap:14px;align-items:center;color:inherit;text-decoration:none;padding:11px 0}.card:hover b{text-decoration:underline}.card:focus-visible{outline:3px solid var(--hi)}
+.card span{flex:1;min-width:0}.card b,.card small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.card b{font-size:20px}.card small{font-size:14px;margin-top:3px}
+.card em{font:800 24px/1 "Avenir Next Condensed","Arial Narrow",sans-serif;color:var(--hi);width:44px}.card i{font-style:normal;font-weight:600;font-size:15px;white-space:nowrap}
+.card.big b{font:800 clamp(34px,8vmin,64px)/1.05 "Avenir Next Condensed","Arial Narrow",sans-serif;color:var(--hi);white-space:normal;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow-wrap:anywhere}.card.big small{font-size:16px;margin-top:12px}
+.hide a{pointer-events:none}.art{flex:none}.art svg{display:block;width:100%;height:100%;overflow:visible}.art:has(svg:empty){display:none}
+section>.art{width:min(400px,100%);height:min(250px,31vh);margin-bottom:26px}section.dense>.art{height:min(170px,17vh);margin-bottom:16px}
+.on .art{animation:pop .7s cubic-bezier(.2,1.2,.4,1) both}@keyframes pop{from{opacity:0;transform:scale(.82) translateY(18px)}}
+.bob{animation:bob 2.6s ease-in-out infinite}@keyframes bob{50%{transform:translateY(-6px)}}.pulse,.spin,.spin2,.swing{transform-box:fill-box;transform-origin:center}.pulse{animation:pulse 1.02s ease-in-out infinite}@keyframes pulse{50%{transform:scale(1.06)}}.spin{animation:spin 9s linear infinite}.spin2{animation:spin 20s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}.swing{transform-origin:50% 0;animation:swing 2.4s ease-in-out infinite}@keyframes swing{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}.tw{animation:tw 2s ease-in-out infinite}@keyframes tw{50%{opacity:.35}}
+#clock{display:block;width:min(400px,54vh);max-width:100%;margin:0 auto}#clock text{fill:var(--fg);font-weight:700;font-size:11px}
+dl{display:grid;grid-template-columns:1fr 1fr;gap:20px 18px}dt{font-size:15px;font-weight:600}dd{margin:0;font:800 clamp(28px,6vmin,42px)/1.05 "Avenir Next Condensed","Arial Narrow",sans-serif;color:var(--hi);overflow-wrap:anywhere}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(max-height:600px){section{padding-top:78px;padding-bottom:16px}.row{margin:4px 0}p{margin-top:10px;font-size:17px}}
+#load{position:fixed;inset:0;overflow:auto;padding:36px 22px 48px;z-index:9;background:#1b1036;color:#ffe9d6}#load>div{max-width:560px;margin:0 auto}
+#hero svg{display:block;width:100%;max-height:30vh;margin-bottom:22px}#load h1{font-size:clamp(50px,15vw,92px)}#load h2{font-size:27px;margin:34px 0 0}#load p,#load li{font:400 17px/1.5 "Avenir Next","Avenir",system-ui,sans-serif;display:list-item;padding:4px 0}#load p{display:block;margin-top:14px}
+#load ol{list-style:decimal;padding-left:24px;margin-top:8px}#load a{color:#ff9c7a}
+.pick{display:block;background:#ff6b4a;color:#1b1036;font-weight:700;font-size:19px;text-align:center;padding:20px;border-radius:99px;margin-top:26px;cursor:pointer}.pick:focus-within{outline:3px solid #ffc53d;outline-offset:3px}.pick input{position:absolute;opacity:0;width:1px;height:1px}
+#load input[type=number]{font:600 18px system-ui;width:110px;height:48px;padding:0 12px;border-radius:10px;border:2px solid #ff9c7a;background:transparent;color:inherit;margin-top:8px;display:block}
+button.pick{width:100%;font-family:inherit}[hidden]{display:none!important}.pick.alt{background:#3b2f5a;color:#ffe9d6;margin-top:14px}#forget{margin-top:14px;width:100%;padding:16px}#demoB{margin-top:14px;width:100%;padding:16px}#msg{color:#ffc53d;font-weight:600!important}
+body:not(.go) #ctl,body:not(.go) #bars{display:none}
+@media(max-width:600px){section{padding-top:100px}.card b{font-size:17px}.card em{width:36px;font-size:21px}.card{gap:8px}}
+@media(min-width:820px){section{flex-direction:row;gap:56px}section>.art,section.dense>.art{width:min(42vw,520px);height:min(62vh,440px);margin:0}section>div:last-child{flex:0 1 520px}}
+@media(max-width:819px) and (max-height:700px){section.dense>.art{height:12vh;margin-bottom:10px}dd{font-size:25px}#again{margin-top:14px!important}#cal{grid-template-columns:repeat(auto-fill,minmax(10px,1fr));gap:3px}.card{padding:7px 0}.row{margin:5px 0}h2{margin-bottom:12px}dl{gap:11px 16px}p{margin-top:12px;font-size:17px}}
+.ava{width:48px;height:48px;border-radius:50%;object-fit:cover;object-position:50% 20%;flex:none;background:color-mix(in srgb,var(--fg) 18%,transparent)}.noface .ava{display:none}
+.faces{display:grid;grid-template-columns:repeat(3,1fr);gap:18px 14px}.faces>div{text-align:center;min-width:0}.faces a{color:inherit;text-decoration:none;display:block}.faces a:focus-visible{outline:3px solid var(--hi);outline-offset:4px}.faces .ava{display:block;width:min(104px,100%,13vh);height:auto;aspect-ratio:1;margin:0 auto 10px}.noface .faces .ava{display:none}.faces b,.faces small{display:block;overflow-wrap:anywhere}.faces b{font-size:17px;line-height:1.2}.faces small{font-size:14px;margin-top:3px}
+.opt{display:flex;gap:12px;align-items:flex-start;margin-top:22px;font-size:17px;line-height:1.45;cursor:pointer}.opt input{flex:none;width:22px;height:22px;margin-top:2px;accent-color:#ff6b4a}.opt b,.opt small{display:block}.opt small{font-size:15px;margin-top:3px}
+@media(max-width:600px){#ctl{gap:6px}#ctl button{font-size:12px;padding:11px 9px}.ava{width:40px;height:40px}}
+span.ava{display:grid;place-items:center;background:var(--hi);color:var(--bg);font-weight:800;font-size:16px}.faces span.ava{display:grid;font-size:30px}.noface span.ava{display:none!important}.faces .goo{display:inline-block;font-size:14px;font-weight:600;text-decoration:underline;padding:6px 4px}.hide .goo{display:none}
+#gkey{font:500 16px "Avenir Next","Avenir",system-ui,sans-serif;width:100%;height:48px;padding:0 14px;border-radius:10px;border:2px solid #ff9c7a;background:transparent;color:inherit;margin-top:8px;display:block}
+.star{text-align:center}.star p{margin-left:auto;margin-right:auto}.star h1{font-size:clamp(44px,11vmin,88px);color:var(--hi);overflow-wrap:anywhere}.star .ava{width:min(230px,30vh);height:min(230px,30vh);margin:0 auto 20px;display:block}.star span.ava{display:grid;font-size:64px}.noface .star .ava{display:none}.star a{color:inherit;font-weight:600}
+.card .ava{flex:0 0 48px;min-width:0}.card .ava.none{background:color-mix(in srgb,var(--fg) 18%,transparent);color:var(--fg)}.ava.none svg{width:22px;height:22px}@media(max-width:600px){.card .ava{flex-basis:40px}}
+.card.big{flex-direction:column;align-items:flex-start}.card.big>span:last-child{width:100%}.card.big .ava{flex:none;width:min(200px,26vh);height:min(200px,26vh);font-size:48px}
+@media(max-width:819px){section:has(.card.big .ava)>.art:not(.has){display:none}section:has(.card.big .ava)>.art.has{height:min(120px,14vh)}.card.big .ava{width:min(120px,15vh);height:min(120px,15vh)}}
+.ava.site{object-fit:contain;padding:9px;background:#fff}.trio{display:flex;align-items:center;justify-content:center;height:100%}.trio .ava{width:34%;height:auto;aspect-ratio:1}.trio .ava:nth-child(2){width:46%;margin:0 -6%;z-index:1;border:6px solid var(--bg)}.trio span.ava{font-size:40px}
+.keep{background:var(--hi);color:var(--bg);margin-top:14px}.faces+p+.keep+.keepMsg,.keepMsg{font-size:14px;margin-top:8px}
+.tools{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 8px;margin-top:4px}.tools button,.tools a{display:inline-block;font-size:13px;line-height:1;font-weight:600;padding:8px 10px;border-radius:99px;white-space:nowrap}.tools button{background:var(--hi);color:var(--bg)}.tools a{text-decoration:underline;padding:8px 4px}.star .tools{margin-top:16px}.star .tools button,.star .tools a{font-size:15px}.hide .tools{display:none}
+section:has(.tools){overflow-y:auto;justify-content:safe center}video.ava{object-fit:cover}
+@media(max-width:600px){.faces .tools button,.faces .tools a{font-size:12px;padding:7px 8px}.faces .tools a{padding:7px 2px}}
+#add{margin:auto;width:min(440px,calc(100% - 32px));border:0;border-radius:18px;padding:24px;background:#1b1036;color:#ffe9d6}#add::backdrop{background:rgba(0,0,0,.6)}#add h2{font-size:28px;margin:0 0 8px}#add p{font-size:16px;margin:0 0 14px}#add a{color:#ff9c7a;font-weight:600}#add input[type=url]{font:500 16px system-ui;width:100%;height:46px;padding:0 12px;border-radius:10px;border:2px solid #ff9c7a;background:transparent;color:inherit}#add label{font-weight:600;font-size:15px;display:block;margin-bottom:6px}#add .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}#add button{color:#ffe9d6;background:#3b2f5a}#add #addSave{background:#ff6b4a;color:#1b1036}#add #addMsg{color:#ffc53d;margin:12px 0 0}.drop .ava{outline:4px dashed var(--hi);outline-offset:4px}
+.art .cg{width:100%;height:100%;object-fit:contain;display:block}body:not(.noface) .art.has svg{display:none}.noface .cg{display:none}
+.faces .goo{white-space:nowrap}.faces+p{font-size:15px}@media(max-width:819px){section:has(.faces)>.art{display:none}.faces{gap:12px 10px}.faces .ava{margin-bottom:7px}}
+#howB{margin-top:14px}
+#how{border:0;padding:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;background:#1b1036;color:#ffe9d6;overflow:hidden}#how[open]{display:flex;flex-direction:column}
+#how button{color:#ffe9d6;background:#3b2f5a}#how button[aria-pressed=true],#how .main{background:#ffc53d;color:#1b1036}
+.hTop{display:flex;gap:8px;align-items:center;padding:14px 16px 10px}.hTop button:last-child{margin-left:auto}
+.hBar{display:flex;gap:4px;padding:0 16px}.hBar i{flex:1;height:4px;border-radius:2px;background:#4a3d6b;overflow:hidden}.hBar b{display:block;height:100%;width:0;background:#ffc53d}
+.hMain{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:14px 20px}
+.hCap{width:min(460px,100%);min-height:112px;flex:none}.hCap small{font-size:15px;font-weight:700;color:#ffc53d}.hCap h2{font-size:clamp(28px,5vmin,44px);margin:4px 0 6px}#how .hCap p{font-size:17px;margin:0}
+.ph{position:relative;aspect-ratio:.47;flex:1 1 0;max-height:660px;min-height:0;background:#0b0b0d;border-radius:38px;padding:7px;box-shadow:0 0 0 2px #4a3d6b}
+.phS{position:relative;width:100%;height:100%;border-radius:32px;overflow:hidden;background:#f3eee9;color:#2a1036;container-type:size}
+.pg{position:absolute;inset:0;font-size:7cqw;line-height:1.25;padding:11cqw 5cqw 0;animation:pgIn .45s cubic-bezier(.2,.8,.2,1) both}@keyframes pgIn{from{transform:translateX(100%)}}
+#how .pg h3{font-family:inherit;font-weight:800;font-size:10cqw;line-height:1.1;margin:0 0 4cqw}.ls{transition:transform 1s cubic-bezier(.5,0,.2,1)}.ls.sc{transform:translateY(var(--sc))}
+.rw{display:flex;align-items:center;gap:3.5cqw;background:#fff;padding:3.6cqw 4cqw;border-bottom:1px solid #e6dcd5;font-weight:600;transition:background .2s}.rw:first-of-type,.gp+.rw{border-radius:3.5cqw 3.5cqw 0 0}.rw.end{border-radius:0 0 3.5cqw 3.5cqw;border:0}.rw.one{border-radius:3.5cqw;border:0}
+.rw u{flex:none;width:9cqw;height:9cqw;border-radius:2.4cqw;background:#d8cbe0;display:grid;place-items:center;text-decoration:none}.rw u svg{width:70%;height:70%}.rw s{text-decoration:none;margin-left:auto;color:#a394ac}.gp{font-size:4.6cqw;font-weight:600;color:#6d5a78;margin:5cqw 0 2cqw 2cqw}
+.tg{flex:none;margin-left:auto;width:14cqw;height:8.4cqw;border-radius:9cqw;background:#cfc4d3;position:relative;transition:background .25s}.tg:after{content:"";position:absolute;top:.8cqw;left:.8cqw;width:6.8cqw;height:6.8cqw;border-radius:50%;background:#fff;transition:transform .25s}.tg.on{background:#1f8a5b}.tg.on:after{transform:translateX(5.6cqw)}
+.bx{flex:none;width:7cqw;height:7cqw;border-radius:1.6cqw;border:.9cqw solid #7d6a88;margin-left:auto;display:grid;place-items:center;color:#fff}.bx.on{background:#c23a1d;border-color:#c23a1d}.bx.on:after{content:"✓";font-weight:800;font-size:5.4cqw;line-height:1}
+.bt{display:block;text-align:center;background:#c23a1d;color:#fff;font-weight:700;border-radius:20cqw;padding:4cqw;margin-top:5cqw}.lk{color:#b02f14;font-weight:700;text-align:right;padding:2cqw 1cqw}.hit{filter:brightness(.8)}.url{background:#e4d9e2;border-radius:3cqw;padding:3cqw;text-align:center;font-weight:700;font-size:6.4cqw;margin-bottom:5cqw}
+.ic{display:grid;grid-template-columns:repeat(3,1fr);gap:7cqw;padding-top:10cqw}.ic span{text-align:center;font-size:5cqw;font-weight:600}.ic u{display:grid;place-items:center;width:19cqw;height:19cqw;border-radius:5cqw;margin:0 auto 1.5cqw;background:#cdbfd8}.ic u svg{width:62%;height:62%}
+.dk{background:#1b1036;color:#ffe9d6}#how .dk h3{font-size:15cqw;line-height:.98;font-weight:800;margin-top:44cqw}.dk .bt{background:#ff6b4a;color:#1b1036}.file{display:flex;gap:4cqw;align-items:center;background:#fff;border-radius:4cqw;padding:4cqw;font-weight:700;overflow-wrap:anywhere}.file u{flex:none;width:12cqw;height:14cqw;border-radius:2cqw;background:#ffc53d;display:grid;place-items:center;text-decoration:none;font-size:4cqw}
+.eq{display:flex;gap:3cqw;align-items:flex-end;height:44cqw;margin-top:8cqw}.eq i{flex:1;background:#ffc53d;border-radius:2cqw;animation:eq .9s ease-in-out infinite alternate}.eq i:nth-child(2n){background:#ff6b4a;animation-delay:-.5s}.eq i:nth-child(3n){animation-delay:-.25s}@keyframes eq{from{height:22%}to{height:100%}}
+.fg{position:absolute;z-index:5;width:15cqw;height:15cqw;margin:-7.5cqw 0 0 -7.5cqw;border-radius:50%;background:rgba(255,107,74,.6);border:1cqw solid #fff;box-shadow:0 0 0 .7cqw #ff6b4a,0 2px 8px #0005;left:50%;top:112%;transition:left .55s cubic-bezier(.4,0,.2,1),top .55s cubic-bezier(.4,0,.2,1),transform .15s}.fg.dn{transform:scale(.68);background:rgba(255,107,74,.95)}
+/* iPhone screens: --u is one point on a 340-point-wide phone */
+.io{--u:calc(100cqw/340);padding:0;background:#f2f2f7;color:#000;font-family:-apple-system,"SF Pro Text",Inter,system-ui,sans-serif;font-size:calc(17*var(--u));line-height:1.25;letter-spacing:-.01em}
+.sb{position:absolute;inset:0 0 auto;height:calc(52*var(--u));z-index:3;font-weight:600;font-size:calc(16*var(--u));padding:calc(17*var(--u)) calc(30*var(--u)) 0 calc(38*var(--u));display:flex;justify-content:space-between}.sb:before{content:"";position:absolute;left:50%;top:calc(11*var(--u));width:calc(100*var(--u));height:calc(29*var(--u));margin-left:calc(-50*var(--u));border-radius:99px;background:#000}.sb svg{height:calc(13*var(--u));margin-top:calc(3*var(--u))}
+.nv{position:absolute;inset:0 0 auto;padding-top:calc(52*var(--u));height:calc(100*var(--u));z-index:2;background:linear-gradient(#f2f2f7 78%,#f2f2f700);text-align:center;font-weight:600;line-height:calc(40*var(--u))}.nv i{position:absolute;left:calc(16*var(--u));top:calc(52*var(--u));width:calc(40*var(--u));height:calc(40*var(--u));border-radius:50%;background:#fff;box-shadow:0 1px 6px #0001;display:grid;place-items:center}.nv i svg{width:40%;height:40%}
+.io .ls{padding:calc(104*var(--u)) calc(16*var(--u)) calc(60*var(--u))}
+.sr{background:#e3e3e9;border-radius:99px;color:#77777d;padding:calc(9*var(--u)) calc(14*var(--u));margin-bottom:calc(18*var(--u))}
+.gr{background:#fff;border-radius:calc(24*var(--u));overflow:hidden;margin-bottom:calc(22*var(--u))}.hd{font-size:calc(14*var(--u));font-weight:600;color:#6b6b70;margin:0 0 calc(7*var(--u)) calc(16*var(--u))}
+.ir{display:flex;align-items:center;gap:calc(13*var(--u));min-height:calc(49*var(--u));padding:0 calc(16*var(--u));position:relative;transition:background .15s}.ir+.ir:before{content:"";position:absolute;top:0;right:calc(16*var(--u));left:var(--in,calc(16*var(--u)));height:1px;background:#e2e2e6}.ir.im{--in:calc(58*var(--u))}
+.ir u{flex:none;width:calc(29*var(--u));height:calc(29*var(--u));border-radius:calc(7*var(--u));display:grid;place-items:center;text-decoration:none}.ir u svg{width:66%;height:66%}.ir s{text-decoration:none;margin-left:auto;width:calc(8*var(--u));height:calc(13*var(--u))}.ir s svg{width:100%;height:100%;display:block}.ir.bl{color:#0a7aff}.ir.rd{color:#ff3b30}.ir .tg{width:calc(58*var(--u));height:calc(27*var(--u));background:#dcdce0}.ir .tg:after{top:calc(2*var(--u));left:calc(2*var(--u));width:calc(34*var(--u));height:calc(23*var(--u));border-radius:99px}.ir .tg.on{background:#34c759}.ir .tg.on:after{transform:translateX(calc(20*var(--u)))}
+.io .hit{filter:none;background:#d3d3d9}.io .bb.hit{background:#0058c4}
+.ix{position:absolute;right:calc(3*var(--u));top:calc(190*var(--u));font-size:calc(10*var(--u));font-weight:600;color:#0a7aff;text-align:center;line-height:1.32;z-index:3}
+.hm{background:linear-gradient(165deg,#2d5f8f,#7d6bb0 55%,#e0946f);color:#fff}.hg{display:grid;grid-template-columns:repeat(4,1fr);gap:calc(20*var(--u)) calc(14*var(--u));padding:calc(72*var(--u)) calc(22*var(--u)) 0}.hg span,.dck u{text-align:center;font-size:calc(11*var(--u));font-weight:500;white-space:nowrap}.hg u,.dck u{display:grid;place-items:center;width:calc(60*var(--u));height:calc(60*var(--u));border-radius:calc(15*var(--u));margin:0 auto calc(5*var(--u));text-decoration:none}.hg u svg,.dck u svg{width:58%;height:58%}.io .hg .hit{background:none}.hg .hit u{filter:brightness(.6)}.dck{position:absolute;left:calc(12*var(--u));right:calc(12*var(--u));bottom:calc(12*var(--u));display:flex;justify-content:space-around;padding:calc(14*var(--u)) 0 calc(9*var(--u));border-radius:calc(32*var(--u));background:#ffffff4d}
+.bk{background:#b9b9bf}.sh{position:absolute;inset:calc(56*var(--u)) 0 0;background:#f2f2f7;border-radius:calc(32*var(--u)) calc(32*var(--u)) 0 0;padding:0 calc(16*var(--u))}.cn{position:absolute;left:calc(16*var(--u));top:calc(14*var(--u));background:#fff;border-radius:99px;padding:calc(9*var(--u)) calc(15*var(--u));font-size:calc(16*var(--u));font-weight:500;box-shadow:0 1px 8px #0001}
+#how .io h4{font-weight:800;font-size:calc(30*var(--u));line-height:1.12;font-family:inherit;text-align:center;margin:calc(0*var(--u)) 0 calc(14*var(--u));padding-top:calc(64*var(--u));letter-spacing:-.02em}.gl{display:block;height:calc(8*var(--u));border-radius:9px;background:#d5d5db;margin:0 auto calc(9*var(--u))}
+.ex{display:flex;align-items:center;gap:calc(11*var(--u));background:#e4e4e9;border-radius:calc(10*var(--u));height:calc(52*var(--u));padding:0 calc(14*var(--u));margin-bottom:calc(6*var(--u));font-weight:600}.ex em{font-style:normal;font-weight:400;font-size:calc(13*var(--u));color:#8a8a90;margin-left:auto}.ex>svg{width:calc(24*var(--u));height:calc(24*var(--u))}.ex.of{color:#9a9aa0}
+.ck{flex:none;width:calc(22*var(--u));height:calc(22*var(--u));border-radius:50%;border:calc(1.6*var(--u)) solid #8a8a90;position:relative}.ck.on{background:#0a7aff;border-color:#0a7aff}.ck.on:after{content:"";position:absolute;left:34%;top:14%;width:26%;height:52%;border:solid #fff;border-width:0 calc(2*var(--u)) calc(2*var(--u)) 0;transform:rotate(42deg)}
+.bb{position:absolute;left:calc(26*var(--u));right:calc(26*var(--u));bottom:calc(34*var(--u));background:#0a7aff;color:#fff;font-weight:600;text-align:center;border-radius:calc(14*var(--u));padding:calc(14*var(--u)) 0}
+.fc{position:absolute;left:50%;top:calc(300*var(--u));width:calc(150*var(--u));height:calc(150*var(--u));margin-left:calc(-75*var(--u));border-radius:calc(30*var(--u));background:#fff;display:grid;place-items:center;align-content:center;gap:calc(8*var(--u));font-weight:600;box-shadow:0 8px 30px #0003;z-index:4}.fc svg{width:calc(66*var(--u));height:calc(66*var(--u))}.dim{position:absolute;inset:0;background:#0004;z-index:3}
+.op{position:absolute;right:calc(16*var(--u));top:calc(14*var(--u));background:#c9c9cf;color:#fff;border-radius:99px;padding:calc(9*var(--u)) calc(16*var(--u));font-size:calc(16*var(--u));font-weight:600;transition:background .2s}.op.on,.io .op.hit{background:#0a7aff}.fi{width:33%;text-align:center;font-size:calc(13*var(--u));padding:calc(8*var(--u));border-radius:calc(12*var(--u))}.fi u{display:grid;place-items:center;width:calc(58*var(--u));height:calc(74*var(--u));background:#fff;border:1px solid #d5d5db;border-radius:calc(6*var(--u));margin:0 auto calc(8*var(--u));text-decoration:none;color:#0a7aff;font-size:calc(21*var(--u))}.fi.pk{background:#cfe3ff}.tb{position:absolute;left:calc(40*var(--u));right:calc(40*var(--u));bottom:calc(18*var(--u));display:flex;justify-content:space-around;background:#fff;border-radius:99px;padding:calc(13*var(--u)) 0;font-size:calc(13*var(--u));font-weight:600}
+.web{background:#fff;color:#202124}.web .rw{padding-left:0;padding-right:0;font-weight:500}.web .bt{background:#0b57d0}.web .lk{color:#0b57d0}.web .bx{border-color:#5f6368;border-width:.6cqw}.web .bx.on{background:#0b57d0;border-color:#0b57d0}.web .url{background:#eceff3;font-weight:500}
+.hCtl{display:flex;gap:8px;justify-content:center;padding:8px 16px 18px;flex-wrap:wrap}
+@media(min-width:760px){.hMain{flex-direction:row-reverse;gap:64px}.ph{flex:none;height:min(100%,660px)}.hCap{min-height:0;flex:0 1 460px}}
+#load h2.sub,section h2.sub{font-size:clamp(24px,5vmin,38px);margin:12px 0 0;color:#ffc53d}
+@media(max-width:819px) and (max-height:700px){section:has(#go)>.art{height:16vh;margin-bottom:14px}section:has(#go) h1{font-size:46px}#go{margin-top:18px;padding:15px 26px}}
+</style></head><body>
+<div id="load"><div><div id="hero" aria-hidden="true"></div><h1>Porn addiction wrapped</h1><h2 class="sub">Your year in closed tabs</h2>
+<p>Your habits as a story, with pictures and music. You choose your history once, and after that you can just press play. Your history file is read on this device and is never uploaded.</p>
+<button class="pick" id="mine" hidden>Play my Wrapped</button>
+<label class="pick" id="pickL">Choose history file<input id="file" type="file" multiple accept=".zip,.json,.html,application/zip,application/json,text/html"></label>
+<button id="howB" class="pick alt">Show me how to get my file</button>
+<label class="opt"><input type="checkbox" id="lookup" checked><span><b>Find my favorite actress, with photos and GIFs</b><small>Your history is compared on this device with a public list of performers from Wikidata. For photos, up to 40 performers it finds are looked up by name on Babepedia, and if needed on Boobpedia, Wikimedia and Wikipedia. Those sites, and the video sites whose icons are shown, also see your IP address when pictures load. Untick this to stay offline.</small></span></label>
+<div id="gbox"><label class="opt" for="gkey" style="display:block"><b>Optional: your Giphy key, for GIFs of performers</b></label><input id="gkey" type="text" autocomplete="off" spellcheck="false"><p style="font-size:15px">Get a free one at <a href="https://developers.giphy.com" target="_blank" rel="noopener noreferrer">developers.giphy.com</a>: create an app, choose API and copy the key. Paste it here, then press Play or choose your file. Giphy then sees the names of up to 40 performers. The key is saved in this browser only.</p></div>
+<button id="demoB">Try it with sample data</button><button id="forget" hidden>Forget my Wrapped on this device</button><p id="msg" role="status"></p>
+<h2>iPhone, Safari</h2><ol><li>Open Settings, then Apps, then Safari.</li><li>Under History and Website Data, tap Export.</li><li>Leave History ticked. Untick Passwords and Credit Cards.</li><li>Tap Save to Downloads, then Done.</li><li>Come back here and choose the zip file.</li></ol>
+<h2>Android or iPhone, Chrome</h2><ol><li>Go to <a href="https://takeout.google.com" target="_blank" rel="noopener">takeout.google.com</a>.</li><li>Tap Deselect all, then select only Chrome.</li><li>Create the export and download the zip when Google emails you.</li><li>Choose that zip here. Only history that was synced to your Google account is in it.</li></ol>
+<p>Delete the exported file when you're done. Anyone who can open it can read your history.</p></div></div>
+<div id="bars"></div><div id="demo" hidden>Sample data</div>
+<div id="ctl"><button id="pho" aria-pressed="true" hidden>Hide photos</button><button id="hid" aria-pressed="false">Hide names</button><button id="snd" aria-pressed="false">Sound on</button><button id="pau">Pause</button></div>
+<main id="m"></main>
+<dialog id="how" aria-label="How to get your history file"><div class="hTop"><button data-w="safari">Safari on iPhone</button><button data-w="chrome">Chrome</button><button id="hX">Close</button></div><div class="hBar"></div><div class="hMain"><div class="ph" aria-hidden="true"><div class="phS"></div></div><div class="hCap" aria-live="polite"></div></div><div class="hCtl"><button id="hB">Back</button><button id="hP">Pause</button><button id="hN">Next</button><button id="hF" class="main">Choose my file</button></div></dialog>
+<dialog id="add" aria-labelledby="addT"><h2 id="addT"></h2><p><a id="addFind" target="_blank" rel="noopener noreferrer">Find GIFs on Google</a>. Click one to open it large, right-click it, copy the image address and paste it here.</p><label for="addUrl">GIF link</label><input id="addUrl" type="url" autocomplete="off" placeholder="https://…"><div class="btns"><button id="addSave">Use this link</button><button id="addFile">Choose a file</button><button id="addNo">Cancel</button></div><p id="addMsg" role="status"></p></dialog>
+<script>
+const SRC="<!DOCTYPE html>"+document.documentElement.outerHTML;
+const F="var(--fg)",H="var(--hi)",B="var(--bg)",M="color-mix(in srgb,var(--fg) 32%,var(--bg))",M2="color-mix(in srgb,var(--fg) 15%,var(--bg))";
+const R=(x,y,w,h,f,q=0,e="")=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${q}" fill="${f}" ${e}/>`,C=(x,y,q,f,e="")=>`<circle cx="${x}" cy="${y}" r="${q}" fill="${f}" ${e}/>`,L=(d,f,e="")=>`<path d="${d}" fill="${f}" ${e}/>`,K=(d,c,w=6,e="")=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${e}/>`;
+const G=(t,x,c="")=>`<g ${t?`transform="${t}"`:""}><g class="${c}">${x}</g></g>`;
+const heart=(x,y,k,f)=>L("M0 9C-16-3-12-15-5-15-2-15 0-12 0-10 0-12 2-15 5-15 12-15 16-3 0 9Z",f,`transform="translate(${x} ${y}) scale(${k})"`);
+const win=(x,y,w,h,body,f=F)=>R(x,y,w,h,f,8)+C(x+12,y+11,3.5,H)+C(x+23,y+11,3.5,M)+C(x+34,y+11,3.5,M)+R(x+6,y+21,w-12,h-27,body,4);
+const play=(x,y,k,f)=>L("M-9-13 14 0-9 13Z",f,`transform="translate(${x} ${y}) scale(${k})" stroke="${f}" stroke-width="4" stroke-linejoin="round"`);
+const moon=(x,y,k,f)=>L("M8-24A25 25 0 1 0 24 10 20 20 0 0 1 8-24Z",f,`transform="translate(${x} ${y}) scale(${k})"`);
+const star=(x,y,k=1)=>L("M0-6 1.5-1.5 6 0 1.5 1.5 0 6-1.5 1.5-6 0-1.5-1.5Z",F,`transform="translate(${x} ${y}) scale(${k})" class="tw"`);
+const tissue=(x,y)=>G(`translate(${x} ${y})`,L("M14 6C10-10 22-14 20-30 32-24 34-32 44-26 40-14 52-10 46 6Z",F),"bob")+R(x,y+4,60,36,H,5)+R(x+12,y+4,36,7,B,3.5)+heart(x+30,y+28,.7,B);
+const phone=(x,y,scr)=>R(x,y,82,160,F,14)+R(x+6,y+12,70,136,B,6)+scr;
+const owl=R(60,170,200,8,M,4)+L("M104 170V92C104 50 216 50 216 92V170Z",M)+L("M104 84 108 44 138 66ZM216 84 212 44 182 66Z",M)+C(136,92,25,F)+C(184,92,25,F)+C(138,94,11,B)+C(182,94,11,B)+C(142,90,4,F)+C(186,90,4,F)+L("M151 106H169L160 122Z",H)+R(118,134,84,40,F,5)+heart(160,156,.8,H)+moon(270,42,.9,H)+star(50,50,1.4)+star(80,24)+star(236,20);
+const COVER=R(196,14,92,92,M2,8)+moon(244,58,1,H)+star(212,34)+star(272,88)+R(240,14,4,92,B)+R(20,172,280,8,M,4)+L("M70 160 40 60H200L230 160Z",M2)+R(74,70,128,82,F,8)+R(81,77,114,68,H,4)+play(136,111,1.3,B)+L("M58 152H218L232 170H44Z",F)+tissue(240,130);
+document.querySelector("#hero").innerHTML=`<svg viewBox="0 0 320 200">${COVER}</svg>`;
+function run(D){document.body.classList.add("go");document.querySelector("#load").hidden=true;document.querySelector("#load").style.display="none";
+const $=s=>document.querySelector(s),fmt=n=>n.toLocaleString("en"),pl=(n,w)=>fmt(n)+" "+w+(n===1?"":"s");
+const esc=s=>String(s).replace(/[&<>"]/g,c=>"&#"+c.charCodeAt(0)+";");
+const dt=s=>new Date(s+"T12:00").toLocaleDateString("en",{day:"numeric",month:"long"});
+const hr=h=>String(h).padStart(2,"0")+":00";
+const WD=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"],WL=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
+const best=a=>a.indexOf(Math.max(...a)),ph=best(D.hours),pw=best(D.wdays),mx=Math.max(...D.wdays,1);
+const share=h=>h.reduce((t,i)=>t+D.hours[i],0)/Math.max(D.visits,1);
+const active=Object.keys(D.days).length,perWeek=(active/D.span*7).toFixed(1);
+const time=D.minutes<90?pl(D.minutes,"minute"):pl(Math.round(D.minutes/60),"hour");
+const type=share([23,0,1,2,3,4])>.4?["The Night Shift","Most people are asleep. You had tabs to close."]:
+ share([5,6,7,8,9])>.3?["The Early Bird","Before coffee. Bold scheduling."]:
+ share([9,10,11,12,13,14,15,16])>.45?["The Long Lunch","Freelance hours are flexible, apparently."]:
+ (D.wdays[5]+D.wdays[6])/Math.max(D.visits,1)>.45?["The Weekender","Monday to Friday is for other things."]:
+ D.sites[0]&&D.sites[0][1]/D.visits>.6?["The Loyalist","One site. No notes."]:["The All-Rounder","No fixed hour, no fixed day. Pure improvisation."];
+const cal=()=>{let o="",d=new Date(D.start+"T12:00");for(let i=0;i<D.span;i++){const k=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");o+=`<i${D.days[k]?' style="background:var(--hi)"':""}></i>`;d.setDate(d.getDate()+1)}return o};
+const clock=()=>{const m=Math.max(...D.hours,1);let o="";D.hours.forEach((v,h)=>{const a=h/24*2*Math.PI-Math.PI/2,r=38+v/m*46,c=Math.cos(a),s=Math.sin(a);o+=`<line x1="${100+34*c}" y1="${100+34*s}" x2="${100+r*c}" y2="${100+r*s}" stroke="var(${h===ph?"--hi":"--fg"})" stroke-width="7" stroke-linecap="round"/>`});
+ [[0,100,9],[6,192,104],[12,100,198],[18,8,104]].forEach(([h,x,y])=>o+=`<text x="${x}" y="${y}" text-anchor="middle">${h}</text>`);return`<svg id="clock" class="v" viewBox="-4 -4 208 208" role="img" aria-label="Visits by hour, busiest at ${hr(ph)}">${o}${ph>6&&ph<20?C(100,100,13,H)+`<g class="spin2">${[...Array(8)].map((_,i)=>R(98.5,77,3,7,H,1.5,`transform="rotate(${i*45} 100 100)"`)).join("")}</g>`:moon(98,101,.8,H)+star(110,90,.9)+star(114,104,.6)}</svg>`};
+const PAL={cover:["#1b1036","#ffe9d6","#ff6b4a"],pages:["#ff6b4a","#1b1036","#fff4e8"],days:["#0d3b3e","#e4f5e9","#ffc53d"],hour:["#1b1036","#e7dcff","#ffc53d"],week:["#ffc53d","#2a1036","#b3123f"],sites:["#7a1148","#ffe3ec","#ffc53d"],fav:["#ff6b4a","#1b1036","#fff4e8"],loop:["#14235c","#dfe9ff","#ffc53d"],long:["#0d3b3e","#e4f5e9","#ff9c7a"],months:["#ffc53d","#2a1036","#b3123f"],files:["#c9e4ff","#14235c","#c42a12"],time:["#14235c","#dfe9ff","#ff8a6b"],streak:["#0d3b3e","#e4f5e9","#ff9c7a"],saved:["#ff6b4a","#1b1036","#fff4e8"],screen:["#1b1036","#ffe9d6","#ffc53d"],type:["#0d3b3e","#e4f5e9","#ffc53d"],star:["#ff6b4a","#1b1036","#fff4e8"],faces:["#7a1148","#ffe3ec","#ffc53d"],end:["#1b1036","#ffe9d6","#ffc53d"]},PDEF=["#1b1036","#ffe9d6","#ff6b4a"];
+const FACES=D.faces||[],faceOf=(t,u)=>{const n=" "+norm(t)+" | "+words(u)+" ";const m=FACES.filter(f=>(f.as||[norm(f.name)]).some(k=>n.includes(" "+k+" ")));return m.find(f=>f.f&&pic(f))||m.find(pic)||m[0]};
+const pic=f=>f.img||f.gif||OWN.has(norm(f.name)),PICS=FACES.some(pic)?FACES.filter(pic):FACES;
+const STAR=FACES.find(f=>f.f&&f.days)||FACES.find(f=>f.days);
+const ICON=`<svg viewBox="-12 -14 30 28">${play(0,0,1,"currentColor")}</svg>`;
+const init=n=>n.split(" ").map(x=>[...x][0]).slice(0,2).join(""),still=matchMedia("(prefers-reduced-motion:reduce)").matches;
+const findUrl=n=>"https://www.google.com/search?udm=2&q="+encodeURIComponent(n+" gif non sexual");
+const tools=f=>D.demo?"":`<div class="tools"><button data-own="${esc(norm(f.name))}" aria-label="${OWN.has(norm(f.name))?"Remove your":"Add a"} GIF for ${esc(f.name)}">${OWN.has(norm(f.name))?"Remove GIF":"Add GIF"}</button><a href="${esc(findUrl(f.name))}" target="_blank" rel="noopener noreferrer" data-find aria-label="Find GIFs of ${esc(f.name)}">Find GIFs</a></div>`;
+const ava=f=>{const k=norm(f.name),o=OWN.get(k),t=`data-p="${esc(k)}"`;return o?(/^video/.test(o.type)?`<video class="ava s" ${t} src="${esc(o.url)}" muted loop autoplay playsinline></video>`:`<img class="ava s" ${t} src="${esc(o.url)}" alt="" referrerpolicy="no-referrer">`):stock(f).replace(/^<(\w+) /,`<$1 ${t} `)};
+const stock=f=>{const src=still?f.img||f.still:f.gif||f.img,flip=!still&&!f.gif&&(f.more||[]).length?[f.img,...f.more]:null;return src?`<img class="ava s" src="${esc(src)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-i="${esc(init(f.name))}" data-alt="${src!==f.img?esc(f.img||""):""}"${flip?` data-flip="${esc(flip.join(" "))}"`:""} onerror="noPic(this)">`:`<span class="ava s" aria-hidden="true">${esc(init(f.name))}</span>`};
+window.noIcon=el=>{const x=document.createElement("span");x.className="ava none";x.innerHTML=ICON;el.replaceWith(x)};
+/* Several portraits of one performer play as a moving picture when there is no GIF. */
+let beat=0;setInterval(()=>{beat++;document.querySelectorAll("section.on img[data-flip]").forEach((el,i)=>{const a=el.dataset.flip.split(" ");el.src=a[(beat+i)%a.length]})},650);
+window.noPic=el=>{if(el.dataset.flip){const a=el.dataset.flip.split(" ");delete el.dataset.flip;el.src=a[0];return}const n=+el.dataset.n||0;if(n<3&&/^http/.test(el.src)){const u=el.src;el.dataset.n=n+1;if(n===2&&el.dataset.alt){el.src=el.dataset.alt;el.dataset.alt="";el.dataset.n=1;return}setTimeout(()=>{el.removeAttribute("src");el.src=u},1500*2**n);return}const x=document.createElement("span");x.className="ava s";x.textContent=el.dataset.i;el.replaceWith(x)};
+const goo=f=>f.img||f.gif?"":`<a class="goo" href="https://www.google.com/search?udm=2&q=${encodeURIComponent('"'+f.name+'"')}" target="_blank" rel="noopener noreferrer" aria-label="Search Google Images for ${esc(f.name)}">Google Images</a>`;
+const link=(x,c,k="",n="")=>{const f=faceOf(x.title,x.url);return`<a class="card ${c}" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${f?ava(f):c==="big"||!FACES.length?"":D.demo?`<span class="ava none" aria-hidden="true">${ICON}</span>`:`<img class="ava site" src="https://${esc(U(x.url).hostname)}/favicon.ico" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="noIcon(this)">`}${k?`<em>${k}</em>`:""}<span><b class="s">${esc(x.title)}</b><small class="s">${esc(x.url.replace(/^https?:\/\/(www\.)?/,""))}</small></span>${n?`<i>${n}</i>`:""}</a>`};
+const mins=m=>m<60?m+" min":Math.floor(m/60)+" h "+m%60+" min";
+const TYPE={"The Night Shift":owl,
+"The Early Bird":`<g class="spin">${[...Array(12)].map((_,i)=>R(157,8,6,20,H,3,`transform="rotate(${i*30} 160 100)"`)).join("")}</g>`+C(160,100,58,H)+L("M112 118C112 76 190 70 200 104L222 110 200 118C196 156 112 162 112 118Z",F)+C(180,102,5,B)+L("M118 118C134 104 158 108 160 122 150 142 124 138 118 118Z",M)+K("M146 148V172M164 148V172",F,4)+R(70,172,180,8,F,4),
+"The Long Lunch":L("M80 70C80 26 240 26 240 70Z",H)+R(72,74,176,14,F,7)+K("M80 100Q96 116 112 100T144 100 176 100 208 100 240 100",M,12)+R(76,116,168,16,F,6)+R(80,138,160,28,H,12)+[110,140,170,200].map((x,i)=>L("M0-5 3 0 0 5-3 0Z",F,`transform="translate(${x} ${54-(i%2)*8})"`)).join(""),
+"The Weekender":C(160,108,70,H)+R(86,82,64,40,B,16)+R(170,82,64,40,B,16)+K("M150 94H170M86 92 74 84M234 92 246 84",B,7)+K("M130 144Q160 166 190 144",B,7)+K("M98 94 112 112M182 94 196 112",F,5),
+"The Loyalist":C(160,124,54,"none",`stroke="${F}" stroke-width="16"`)+L("M160 72 126 40 140 20H180L194 40Z",H)+K("M126 40H194M140 20 160 70 180 20",B,3)+star(90,50,2)+star(236,60,2)+star(214,24,1.3),
+"The All-Rounder":G("rotate(-12 120 110)",R(72,62,92,92,F,16)+[[96,86],[140,86],[118,108],[96,130],[140,130]].map(a=>C(...a,8,B)).join(""),"bob")+G("rotate(14 214 120)",R(178,82,76,76,H,14)+[[198,102],[216,120],[234,138]].map(a=>C(...a,7,B)).join(""))};
+const ART={
+cover:COVER,
+pages:G("rotate(-9 110 100)",win(44,40,136,100,M))+G("rotate(5 200 90)",win(140,22,136,100,M2))+G("",win(84,70,152,112,H)+play(160,134,1.5,B),"bob")+L("M0 0V34L9 26 15 40 22 37 16 24H28Z",B,`transform="translate(226 146)" stroke="${F}" stroke-width="4" stroke-linejoin="round"`),
+days:R(90,34,140,146,F,12)+L("M90 46A12 12 0 0 1 102 34H218A12 12 0 0 1 230 46V70H90Z",H)+R(118,20,10,30,B,5)+R(192,20,10,30,B,5)+heart(160,132,2.4,H)+L("M230 180 198 180 230 146Z",M),
+hour:"",
+week:R(56,92,208,62,M,20)+R(40,104,42,60,F,16)+R(238,104,42,60,F,16)+R(82,122,156,36,H,10)+K("M160 124V156",B,3)+R(60,162,12,16,F,3)+R(248,162,12,16,F,3)+R(120,92,62,40,F,5,'transform="rotate(-6 150 112)"')+R(125,97,52,30,B,3,'transform="rotate(-6 150 112)"')+heart(150,114,.8,H)+K("M286 180V62",F,5)+L("M264 62 274 30H298L308 62Z",H),
+sites:R(122,104,76,76,H,6)+R(44,130,76,50,F,6)+R(200,146,76,34,F,6)+[["1",160,152,B],["2",82,166,B],["3",238,172,B]].map(a=>`<text x="${a[1]}" y="${a[2]}" text-anchor="middle" fill="${a[3]}" font-size="32" font-weight="800">${a[0]}</text>`).join("")+win(56,84,52,42,M)+win(212,100,52,42,M)+G("",win(130,48,60,52,H)+L("M140 40 136 14 150 26 160 8 170 26 184 14 180 40Z",H),"bob"),
+files:L("M50 56A10 10 0 0 1 60 46H122L138 64H250A10 10 0 0 1 260 74V160H50Z",M)+G("rotate(-7 130 80)",R(84,26,72,60,F,6)+play(119,56,1,H),"bob")+G("rotate(6 200 80)",R(168,34,72,56,F,6)+heart(204,64,1.5,H),"bob")+L("M36 84H284L262 174H58Z",H)+R(130,112,60,34,B,8)+play(159,129,.7,F),
+fav:R(52,30,216,140,F,8)+R(62,40,196,120,B,4)+G("",heart(160,106,3.6,H),"pulse")+play(162,96,.95,B)+L("M30 14H110C108 90 92 140 44 182H30ZM290 14H210C212 90 228 140 276 182H290Z",H)+K("M56 20C56 80 50 130 40 170M82 20C80 80 70 120 58 160M264 20C264 80 270 130 280 170M238 20C240 80 250 120 262 160",B,3)+R(20,8,280,14,F,7),
+loop:`<g class="spin">${K("M222 74A70 70 0 1 0 230 112",H,16)+L("M240 42V92H192Z",H)}</g>`+C(160,100,40,F)+play(162,100,1.4,B),
+long:G("rotate(-10 130 100)",phone(90,20,play(131,90,1.6,H)+R(102,132,58,6,M,3)+R(102,132,46,6,H,3)))+R(200,84,76,42,"none",8,`stroke="${F}" stroke-width="6"`)+R(278,96,8,18,F,3)+R(207,91,14,28,H,3,'class="tw"')+K("M216 58 224 46M240 54V40M264 58 256 46",F,5),
+months:G("rotate(-6 160 100)",R(10,48,300,104,F,6)+[...Array(12)].map((_,i)=>R(18+i*24.6,55,13,9,B,2)+R(18+i*24.6,136,13,9,B,2)).join("")+R(20,72,86,56,M,3)+R(117,72,86,56,H,3)+R(214,72,86,56,M,3)+heart(63,104,1.3,F)+play(160,100,1.1,B)+moon(257,100,.7,F)),
+time:R(96,14,128,14,F,7)+R(96,172,128,14,F,7)+L("M110 28H210C210 76 170 84 170 100S210 124 210 172H110C110 124 150 116 150 100S110 76 110 28Z",M)+L("M124 56H196C190 78 164 86 160 96 156 86 130 78 124 56Z",H)+L("M118 172C122 148 150 138 160 138S198 148 202 172Z",H)+R(158,94,4,48,H,2,'class="tw"'),
+streak:G("",L("M160 10C176 48 224 70 224 124A64 62 0 0 1 96 124C96 96 114 84 118 60 132 68 138 78 138 90 154 74 164 48 160 10Z",H)+L("M162 92C168 112 192 120 192 146A32 34 0 0 1 128 146C128 130 140 126 142 112 150 116 152 120 154 126 160 118 164 106 162 92Z",F),"pulse"),
+saved:G("rotate(-10 110 100)",L("M74 30H140V160L107 134 74 160Z",M))+G("rotate(9 214 100)",L("M182 30H248V160L215 134 182 160Z",M))+G("",L("M118 16H204V186L161 152 118 186Z",H)+heart(161,82,2.2,F),"bob"),
+screen:phone(76,20,[34,58,46,78,64,92].map((h,i)=>R(89+i*10,150-h,7,h,i===5?H:F,2)).join(""))+C(218,92,46,F)+C(218,92,37,B)+K("M218 66V92L236 104",H,7),
+type:TYPE[type[0]]||owl,
+star:"",
+faces:[[74,112,40,M],[246,112,40,M],[160,96,58,H]].map(([x,y,q,f],i)=>G("",C(x,y,q,f)+C(x,y-q*.22,q*.32,i===2?B:F)+L(`M${x-q*.58} ${y+q*.62}A${q*.6} ${q*.6} 0 0 1 ${x+q*.58} ${y+q*.62}A${q*.85} ${q*.85} 0 0 1 ${x-q*.58} ${y+q*.62}Z`,i===2?B:F),i===2?"bob":"")).join("")+star(110,34,1.6)+star(222,40,2)+star(40,52,1.2),
+end:R(96,8,128,184,M,6)+R(106,18,108,174,M2,4)+C(198,108,8,H)+K("M198 108C198 120 180 112 180 126",F,4)+G("",R(152,122,56,64,F,8)+moon(180,146,.55,H)+R(162,168,36,5,B,2.5)+R(168,176,24,4,B,2),"swing")+L("M96 192H224L250 200H70Z",H)};
+let S=[
+`@cover@<h1>Porn addiction wrapped</h1><h2 class="sub">Your year in closed tabs</h2><p>${dt(D.start)} to ${dt(D.end)}, as your browsers remember it. Turn the volume up. Or put headphones on.</p><button id="go">Start with music</button>`,
+`@pages@<h2>You opened</h2><div class="n" data-n="${D.visits}">${fmt(D.visits)}</div><p>adult pages, across ${pl(D.sessions,"separate visit")}. Your busiest day was ${dt(D.peak[0])}, with ${fmt(D.peak[1])} pages.</p>`,
+`@days@<h2>${fmt(active)} of ${pl(D.span,"day")}. About ${perWeek} days a week.</h2><div id="cal" class="v">${cal()}</div>`,
+`@hour@<h2>Your peak hour was ${hr(ph)}</h2>${clock()}`,
+`@week@<h2>${WL[pw]} was the big one</h2><div class="v">${D.wdays.map((v,i)=>`<div class="row${i===pw?" top":""}"><span>${WD[i]}</span><u style="width:${v/mx*100}%"></u><span>${fmt(v)}</span></div>`).join("")}</div>`,
+`@sites@<h2>Your top sites</h2><ol class="v">${D.sites.slice(0,5).map((s,i)=>`<li><em>${i+1}</em><span class="s">${esc(s[0])}</span><small>${pl(s[1],"page")}</small></li>`).join("")}</ol>`,
+...(D.pages.top.length?[`@fav@<h2>${D.pages.kind==="video"?"Your favorite video":"The page you opened most"}</h2><div class="v">${link(D.pages.top[0],"big")}</div><p>${(t=>`You opened it ${pl(t.n,"time")}, on ${pl(t.days,"different day")}.${t.days>1?` First on ${dt(t.first)}, most recently on ${dt(t.last)}.`:""}`)(D.pages.top[0])}</p>`,
+`@loop@<h2>${D.pages.kind==="video"?"Videos":"Pages"} you kept coming back to</h2><div class="v">${D.pages.top.map((x,i)=>link(x,"",i+1,pl(x.n,"time"))).join("")}</div>`,
+...(D.pages.longest.length?[`@long@<h2>${D.pages.kind==="video"?"Videos":"Pages"} you watched the longest</h2><div class="v">${D.pages.longest.map((x,i)=>link(x,"",i+1,mins(x.mins))).join("")}</div><p>Longest single sitting: ${mins(D.pages.sitting.mins)}, on <span class="s">${esc(D.pages.sitting.title)}</span>.${D.est?" Estimated from the time until your next page.":""}</p>`]:[]),
+`@months@<h2>Your pick of each month</h2><div class="v">${D.pages.months.map(x=>link(x,"",new Date(x.month+"-15T12:00").toLocaleDateString("en",{month:"short"}),pl(x.n,"time"))).join("")}</div>`]:[]),
+...(D.files&&D.files.n?[`@files@<h2>${pl(D.files.n,"video")} on your Mac</h2><div class="v">${D.files.top.map((x,i)=>`<div class="card"><em>${i+1}</em><span><b class="s">${esc(x.name)}</b></span><i>${x.mins?mins(x.mins):""}</i></div>`).join("")}</div><p>${D.files.mins?mins(D.files.mins)+" in total, taking":"Taking"} up ${D.files.gb>=1?D.files.gb+" GB":"less than 1 GB"}.</p>`]:[]),
+`@time@<h2>That took at least</h2><div class="n" style="font-size:clamp(64px,17vmin,136px)">${time}</div><p>Counted from the first page to the last in each visit. Whatever you watched on that last page isn't included.</p>`,
+`@streak@<h2>Longest streak</h2><div class="n" data-n="${D.streak}">${D.streak}</div><p>${D.streak===1?"day":"days"} in a row. Your longest break was ${pl(D.gap,"day")}.</p>`,
+...(D.favs?[`@saved@<h2>You saved</h2><div class="n" data-n="${D.favs}">${fmt(D.favs)}</div><p>favorites, ${fmt(D.favsUnique)} of them different links.</p>`]:[]),
+...(D.screen?[`@screen@<h2>Your screen time says</h2><div class="n">${D.screen}</div><p>hours a week. At that pace, that is ${pl(Math.round(D.screen*52/24),"full day")} a year.</p>`]:[]),
+`@type@<h2>Your type</h2><h1>${type[0]}</h1><p>${type[1]}</p>`,
+...(STAR?[`@star@<div class="star"><h2>Your favorite ${STAR.f?"actress":"performer"}</h2><div class="v">${ava(STAR)}</div><h1 class="s">${esc(STAR.name)}</h1><p>${pl(STAR.n,"page")} with ${STAR.f?"her":"this"} name, on ${pl(STAR.days,"day")}${STAR.videos?`, including ${pl(STAR.videos,"different video")}`:""}.</p><p><a class="s" href="${esc(STAR.url)}" target="_blank" rel="noopener noreferrer">${STAR.f?"Her":"The"} ${STAR.videos?"video":"page"} you opened most</a>${STAR.img||STAR.gif?"":" · "+goo(STAR)}</p>${STAR.gif&&!D.demo?`<p style="font-size:14px;margin-top:10px">Powered by GIPHY</p>`:""}${tools(STAR)}</div>`]:[]),
+...(FACES.length?[`@faces@<h2>Faces of your year</h2><div class="faces v">${PICS.slice(0,6).map(f=>`<div><a href="${esc(f.url)}" target="_blank" rel="noopener noreferrer">${ava(f)}<b class="s">${esc(f.name)}</b><small>${pl(f.n,"page")}</small></a>${goo(f)}${tools(f)}</div>`).join("")}</div><p>${D.demo?"Made-up names and drawings.":"Counted from titles, searches and performer pages. Photos from Babepedia, Boobpedia and Wikimedia."+(PICS.slice(0,6).some(f=>f.gif)?" GIFs powered by GIPHY.":"")}</p><button class="keep" hidden>Save page with my GIFs</button><p class="keepMsg" role="status" hidden></p>`]:[]),
+`@end@<h2>That was you, wrapped</h2><dl class="v">${[["Pages",fmt(D.visits)],["Days a week",perWeek],["Peak hour",hr(ph)],["Favorites",D.favs?fmt(D.favs):"Not in file"],["Longest streak",pl(D.streak,"day")],STAR?["Favorite "+(STAR.f?"actress":"performer"),`<span class="s">${esc(STAR.name)}</span>`]:["Longest break",pl(D.gap,"day")],["Top site",`<span class="s">${esc(D.sites[0]?D.sites[0][0]:"None")}</span>`],["Type",type[0]]].map(x=>`<div><dt>${x[0]}</dt><dd>${x[1]}</dd></div>`).join("")}</dl><button id="again" style="margin-top:30px">Play again</button> <button class="keep" hidden>Save page with my GIFs</button><p class="keepMsg" role="status" hidden></p>`];
+$("#m").innerHTML=S.map(s=>{const k=s.split("@")[1];return`<section class="${/days|faces|files|week|sites|loop|long|months|end|hour/.test(k)?"dense":""}"><div class="art" aria-hidden="true">${k==="faces"&&PICS.length>2&&pic(PICS[0])?`<div class="trio">${[1,0,2].map(i=>ava(PICS[i])).join("")}</div>`:`<svg viewBox="0 0 320 200">${ART[k]}</svg>`}</div><div>${s.slice(k.length+2)}</div></section>`}).join("");$("#bars").innerHTML=S.map(()=>"<i><b></b></i>").join("");$("#demo").hidden=!D.demo;
+const calm=matchMedia("(prefers-reduced-motion:reduce)").matches,secs=[...document.querySelectorAll("section")],bars=[...document.querySelectorAll("#bars b")];
+let cur=0,el=0,last=0,paused=calm,started=false;const DUR=7.7;
+function show(i){cur=Math.max(0,Math.min(S.length-1,i));el=0;secs.forEach((s,k)=>s.classList.toggle("on",k===cur));const p=PAL[S[cur].split("@")[1]]||PDEF,b=document.body.style;b.setProperty("--bg",p[0]);b.setProperty("--fg",p[1]);b.setProperty("--hi",p[2]);
+ const n=secs[cur].querySelector("[data-n]");if(n&&!calm){const t=+n.dataset.n,t0=performance.now(),c=cur;(function f(x){const k=Math.max(0,Math.min(1,(x-t0)/1300));n.textContent=fmt(Math.round(t*(1-(1-k)**4)));if(k<1&&cur===c)requestAnimationFrame(f);else n.textContent=fmt(t)})(t0)}}
+function tick(t){const d=Math.min(.1,(t-last)/1000);last=t;if(started&&!paused&&cur<S.length-1){el+=d;if(el>DUR)show(cur+1)}bars.forEach((b,i)=>b.style.width=(i<cur||(i===cur&&cur===S.length-1)?100:i===cur?el/DUR*100:0)+"%");requestAnimationFrame(tick)}
+const lab=()=>$("#pau").textContent=paused?"Play":"Pause";lab();
+/* Your own GIFs: kept in this browser, and in the file when you save a copy. */
+const keepShow=()=>document.querySelectorAll(".keep").forEach(b=>{b.hidden=!OWN.size||!!D.demo;b.textContent="Save page with my GIFs"});keepShow();
+document.querySelectorAll(".keep").forEach(b=>b.onclick=async()=>{paused=true;lab();b.disabled=true;b.textContent="Saving…";const m=b.nextElementSibling;let t;try{const n=await savePage(D);t="Saved as Porn addiction wrapped with my GIFs.html, usually in Downloads."+(n?` ${pl(n,"GIF")} could only be kept as a link, so ${n===1?"it needs":"they need"} internet.`:"")}catch{t="The page couldn't be saved. Try again."}b.disabled=false;b.textContent="Save page with my GIFs";m.textContent=t;m.hidden=false});
+document.querySelectorAll("[data-find]").forEach(a=>a.addEventListener("click",()=>{paused=true;lab()}));
+document.querySelectorAll("[data-own]").forEach(b=>b.onclick=()=>{paused=true;lab();const k=b.dataset.own;
+ if(OWN.has(k)){OWN.delete(k);OWNED&&OWNED[k]?ownStore("put",k,{type:"none",data:""}):ownStore("delete",k);redo(k);return}
+ ask(k)});
+const face=k=>FACES.find(f=>norm(f.name)===k),redo=k=>{document.querySelectorAll("[data-p]").forEach(e=>{if(e.dataset.p===k)e.outerHTML=ava(face(k))});document.querySelectorAll("[data-own]").forEach(x=>{if(x.dataset.own===k){x.textContent=OWN.has(k)?"Remove GIF":"Add GIF";x.setAttribute("aria-label",(OWN.has(k)?"Remove your":"Add a")+" GIF for "+face(k).name)}});keepShow();document.querySelectorAll(".keepMsg").forEach(x=>x.hidden=true)};
+let who="";const box=$("#add"),say=t=>$("#addMsg").textContent=t;
+const ask=(k,t="")=>{who=k;const n=face(k).name;$("#addT").textContent="GIF for "+n;$("#addFind").href=findUrl(n);$("#addUrl").value="";say(t);if(!box.open)box.showModal()};
+const useFile=async(k,x)=>{if(!/^(image|video)\//.test(x.type))return ask(k,"That file isn't a GIF, picture or video.");OWN.set(k,ownItem({type:x.type,data:x}));redo(k);if(box.open)box.close();if(!await ownStore("put",k,{type:x.type,data:x}))ask(k,"It shows now, but this browser couldn't save it for next time.")};
+const useLink=async(k,raw)=>{let u=(raw||"").trim();try{const g=new URL(u);if(/(^|\.)google\./.test(g.hostname)&&g.searchParams.get("imgurl"))u=g.searchParams.get("imgurl")}catch{}
+ if(!/^https?:\/\//.test(u)||/encrypted-tbn|gstatic\.com/.test(u))return ask(k,"That's only Google's small preview. Click the GIF first, then copy or drag the large one.");
+ const vid=/\.(mp4|webm)(\?|$)/i.test(u);say("Checking…");if(!vid&&!await loads(u))return ask(k,"That link doesn't open as a picture here. Save the GIF to your Mac and use Choose a file.");
+ const type=vid?"video/link":"image/link";OWN.set(k,{type,url:u});redo(k);if(box.open)box.close();if(!await ownStore("put",k,{type,data:u}))ask(k,"It shows now, but this browser couldn't save it for next time.")};
+$("#addNo").onclick=()=>box.close();$("#addSave").onclick=()=>useLink(who,$("#addUrl").value);$("#addUrl").onkeydown=e=>{if(e.key==="Enter")useLink(who,e.target.value)};
+$("#addFile").onclick=()=>{const i=document.createElement("input"),k=who;i.type="file";i.accept="image/gif,image/webp,image/png,image/jpeg,video/mp4,video/webm";i.onchange=()=>i.files[0]&&useFile(k,i.files[0]);i.click()};
+/* Drag a GIF from Google or a folder onto a face. */
+const spot=e=>{const c=e.target.closest&&e.target.closest(".faces>div,.star"),b=c&&c.querySelector("[data-own]");return b?[c,b.dataset.own]:null},clear=()=>document.querySelectorAll(".drop").forEach(x=>x.classList.remove("drop"));
+addEventListener("dragover",e=>{e.preventDefault();clear();const s=spot(e);if(s){s[0].classList.add("drop");paused=true;lab()}});
+addEventListener("drop",e=>{e.preventDefault();clear();const s=spot(e);if(!s)return;const d=e.dataTransfer,x=d.files[0];const uri=(d.getData("text/uri-list")||d.getData("text/plain")||"").split("\n")[0],im=/<img[^>]+src="([^"]+)"/i.exec(d.getData("text/html")||"");
+ if(/[?&]imgurl=/.test(uri))useLink(s[1],uri);else if(im&&/^https?:/.test(im[1])&&!/encrypted-tbn|gstatic/.test(im[1]))useLink(s[1],im[1].replace(/&amp;/g,"&"));else if(x&&x.type)useFile(s[1],x);else useLink(s[1],uri)});
+$("#pau").onclick=()=>{paused=!paused;lab()};
+$("#hid").onclick=()=>{const h=document.body.classList.toggle("hide");$("#hid").textContent=h?"Show names":"Hide names";$("#hid").setAttribute("aria-pressed",h)};
+$("#go").onclick=()=>{started=true;music(true);show(1)};$("#again").onclick=()=>show(1);
+$("#pho").hidden=!FACES.length;$("#pho").onclick=()=>{const h=document.body.classList.toggle("noface");$("#pho").textContent=h?"Show photos":"Hide photos";$("#pho").setAttribute("aria-pressed",!h)};
+$("#snd").onclick=()=>music(!on);
+$("#m").onclick=e=>{if(e.target.closest("button,a")||cur===0)return;show(cur+(e.clientX<innerWidth/3?-1:1))};
+onkeydown=e=>{if(e.target.closest&&e.target.closest("input,dialog"))return;if(e.key==="ArrowRight"){started=true;show(cur+1)}if(e.key==="ArrowLeft")show(cur-1)};
+/* Original track, synthesised live: four-chord house loop that adds a layer every few slides */
+let ac,out,noise,on=false,step=0,next=0;const CH=[[53,56,60,63],[49,53,56,60],[56,60,63,67],[51,55,58,65]],LEAD=[72,0,0,75,0,0,72,0,68,0,70,0,0,67,0,0],hz=m=>440*2**((m-69)/12);
+function music(v){on=v;if(v&&!ac){ac=new(window.AudioContext||webkitAudioContext)();out=ac.createGain();const c=ac.createDynamicsCompressor();out.connect(c).connect(ac.destination);noise=ac.createBuffer(1,ac.sampleRate*.2,ac.sampleRate);const a=noise.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1;next=ac.currentTime+.05;setInterval(sched,30)}
+ if(ac){ac.resume();out.gain.setTargetAtTime(v?.6:0,ac.currentTime,.05)}$("#snd").textContent=v?"Sound off":"Sound on";$("#snd").setAttribute("aria-pressed",v)}
+function tone(t,f,len,g,type,cut){const o=ac.createOscillator(),a=ac.createGain(),l=ac.createBiquadFilter();o.type=type;o.frequency.value=f;l.frequency.value=cut;a.gain.setValueAtTime(.0001,t);a.gain.exponentialRampToValueAtTime(g,t+.012);a.gain.exponentialRampToValueAtTime(.0001,t+len);o.connect(l).connect(a).connect(out);o.start(t);o.stop(t+len+.02);return o}
+function hit(t,len,g,f){const n=ac.createBufferSource(),a=ac.createGain(),h=ac.createBiquadFilter();n.buffer=noise;h.type="highpass";h.frequency.value=f;a.gain.setValueAtTime(g,t);a.gain.exponentialRampToValueAtTime(.0001,t+len);n.connect(h).connect(a).connect(out);n.start(t);n.stop(t+len)}
+function sched(){const d=60/118/4;if(next<ac.currentTime-.5)next=ac.currentTime+.05;while(next<ac.currentTime+.12){const t=next,s=step%16,c=CH[(step>>4)%4],L=cur;
+ if(s%4===0){const k=tone(t,140,.24,.85,"sine",900);k.frequency.setValueAtTime(140,t);k.frequency.exponentialRampToValueAtTime(45,t+.1)}
+ if([3,6,11,14].includes(s))c.forEach(m=>tone(t,hz(m+12),.26,.07,"sawtooth",1100+L*160));
+ if(s%4===2||s===7)tone(t,hz(c[0]-24+(s===7?12:0)),.2,.34,"square",420);
+ if(L>=2&&s%4===2)hit(t,.07,.16,7500);if(L>=3&&s%8===4)hit(t,.16,.24,1500);if(L>=4&&s%2)hit(t,.03,.06,9000);
+ if(L>=6&&LEAD[s])tone(t,hz(LEAD[s]),.32,.1,"triangle",3200);step++;next+=d}}
+show(0);requestAnimationFrame(tick);}
+
+const ADULT=/porn|xvideos|xnxx|xhamster|xhaccess|redtube|youporn|tube8|spankbang|eporner|hentai|rule34|redgifs|onlyfans|fansly|chaturbate|stripchat|bongacams|livejasmin|camsoda|myfreecams|cam4|brazzers|beeg\.|motherless|thisvid|\berome|literotica|nhentai|e621|gelbooru|tnaflix|hqporner|txxx|xxx|manyvids|iafd|fapello|coomer|sxyprn|heavy-r|missav|javhd|kink\.com/i,LISTING=/\/(search|categor\w*|tags?|channels?|pornstars?|models?|best|top|new|newest|latest|popular|recommended|trending|most-\w+|hd|all|random)(\/|$)/i,VIDEO=/\/watch\/\w|\/video[-.]\w|\/videos?\/[^\/]{5,}|\/\w+\/video\/\w|\/hd-porn\/\w|^\/\d{5,}/i;
+const U=u=>{try{return new URL(u)}catch{return null}},$l=s=>document.querySelector(s);
+const site=u=>U(u).hostname.split(".").slice(-2).join(".");
+const adult=u=>{const x=U(u);return!!x&&/^https?:$/.test(x.protocol)&&ADULT.test(x.hostname)};
+const video=u=>{const x=U(u),k=x.searchParams.get("viewkey");if(x.pathname.includes("view_video")&&k)return`https://www.${site(u)}${x.pathname}?viewkey=${encodeURIComponent(k)}`;return VIDEO.test(x.pathname)&&!LISTING.test(x.pathname)?"https://"+x.hostname+x.pathname.replace(/\/+$/,""):null};
+const page=u=>U(u).pathname.length>1?u.split("#")[0]:null;
+const pad=n=>String(n).padStart(2,"0"),day=t=>{const d=new Date(t*1000);return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())};
+const good=t=>/page not found|^404|not found$|just a moment|attention required|access denied|too many requests|^(loading|error)\b/i.test(t||"")?"":t||"";
+const slug=k=>{const w=k.split(/[\/?]/).slice(3).filter(x=>/[a-z]+-[a-z]+-/i.test(x)).sort((a,b)=>b.length-a.length)[0];if(!w)return k.split("://")[1];let t=w;try{t=decodeURIComponent(w)}catch{}t=t.replace(/[-_]+/g," ").replace(/ (xh\w{4,}|\d{6,})$/i,"").trim();return t[0].toUpperCase()+t.slice(1)};
+const inc=(m,k,n=1)=>m.set(k,(m.get(k)||0)+n),most=(m,n)=>[...m].sort((a,b)=>b[1]-a[1]).slice(0,n);
+
+/* Reads the zip's file list and unpacks only history and bookmark files. Passwords and cards are never opened. */
+async function unzip(buf){const v=new DataView(buf),out=[];let e=buf.byteLength-22;while(e>=0&&v.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw Error("That zip file couldn't be read.");
+ let p=v.getUint32(e+16,true);const n=v.getUint16(e+10,true);
+ for(let i=0;i<n;i++){const m=v.getUint16(p+10,true),c=v.getUint32(p+20,true),nl=v.getUint16(p+28,true),xl=v.getUint16(p+30,true),cl=v.getUint16(p+32,true),o=v.getUint32(p+42,true),name=new TextDecoder().decode(new Uint8Array(buf,p+46,nl));p+=46+nl+xl+cl;
+  if(!/\.(json|html?)$/i.test(name)||/card|password|__MACOSX|autofill|address/i.test(name))continue;
+  const a=o+30+v.getUint16(o+26,true)+v.getUint16(o+28,true),b=new Blob([new Uint8Array(buf,a,c)]);
+  out.push([name,m?await new Response(b.stream().pipeThrough(new DecompressionStream("deflate-raw"))).text():await b.text()])}
+ return out}
+
+function take(name,text,R){
+ if(/\.html?$/i.test(name)){for(const a of new DOMParser().parseFromString(text,"text/html").querySelectorAll("a[href]")){const h=a.getAttribute("href");if(adult(h))R.marks.push(h)}return}
+ let j;try{j=JSON.parse(text)}catch{return}
+ if(Array.isArray(j&&j.favorites))for(const u of j.favorites)if(adult(u))R.marks.push(u);
+ const list=j["Browser History"]||j.history||(Array.isArray(j)?j:Object.values(j||{}).find(x=>Array.isArray(x)&&x[0]&&x[0].time_usec));
+ if(Array.isArray(list))for(const x of list)if(x&&x.url&&x.time_usec)R.rows.push([x.url,x.time_usec/1e6,x.title||"",+x.visit_count||1])}
+
+function summarise(R){const now=Date.now()/1000,from=now-364*86400;
+ const seen=new Set(),rows=R.rows.filter(x=>x[1]>from&&x[1]<=now+60).sort((a,b)=>a[1]-b[1]).filter(x=>{const k=x[0]+Math.floor(x[1]);return!seen.has(k)&&seen.add(k)});
+ const hits=rows.filter(x=>adult(x[0]));if(!hits.length)return null;R.hits=hits;
+ const hours=Array(24).fill(0),wdays=Array(7).fill(0),days=new Map(),sites=new Map();let sessions=0,secs=0,prev=null;
+ for(const[u,t]of hits){const d=new Date(t*1000);hours[d.getHours()]++;wdays[(d.getDay()+6)%7]++;inc(days,day(t));inc(sites,site(u));if(prev===null||t-prev>1800)sessions++;else secs+=t-prev;prev=t}
+ const start=day(rows[0][1]),end=day(now);let span=0,run=0,idle=0,streak=0,gap=0;
+ for(let d=new Date(start+"T12:00");day(d/1000)<=end;d.setDate(d.getDate()+1)){span++;if(days.has(day(d/1000))){run++;idle=0}else{run=0;idle++}streak=Math.max(streak,run);gap=Math.max(gap,idle)}
+ const vid=hits.some(x=>video(x[0])),kind=vid?video:page,count=new Map(),said=new Map(),on={},names={},months={};
+ for(const[u,t,title,n]of hits){const k=kind(u);if(!k)continue;inc(count,k);said.set(k,Math.max(said.get(k)||0,n));names[k]=good(title)||names[k];(on[k]=on[k]||new Set()).add(day(t));inc(months[day(t).slice(0,7)]=months[day(t).slice(0,7)]||new Map(),k)}
+ for(const[k,n]of said)count.set(k,Math.max(n,count.get(k)));
+ const card=(k,n)=>{const d=[...on[k]].sort();return{url:k,title:names[k]||slug(k),n,days:d.length,first:d[0],last:d.at(-1)}};
+ const total=new Map();let sit=[0,null];rows.forEach((x,i)=>{if(!adult(x[0])||!rows[i+1])return;const k=kind(x[0]),g=rows[i+1][1]-x[1];if(k&&g<=3600){inc(total,k,g);if(g>sit[0])sit=[g,k]}});
+ const longest=most(total,5).filter(x=>x[1]>=60).map(([k,v])=>({...card(k,count.get(k)),mins:Math.round(v/60)}));
+ return{est:true,start,end,span,visits:hits.length,sessions,minutes:Math.round(secs/60),hours,wdays,days:Object.fromEntries(days),peak:most(days,1)[0],streak,gap,favs:R.marks.length,favsUnique:new Set(R.marks).size,sites:most(sites,5),
+  pages:{kind:vid?"video":"page",top:most(count,5).map(x=>card(...x)),longest,sitting:longest.length?{title:names[sit[1]]||slug(sit[1]),mins:Math.round(sit[0]/60)}:null,months:Object.keys(months).sort().slice(-6).map(m=>({...card(...most(months[m],1)[0]),month:m}))}}}
+
+/* Favorite performers. The full public list of adult performers is downloaded from Wikidata and matched against the history here, on the device.
+   Photo order: Babepedia and Boobpedia (performer databases with a portrait per name), Wikidata, Wikipedia, then a Giphy GIF whose own title contains the name. */
+const GKEY="closed-tabs-giphy",norm=t=>String(t).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^\p{L}\p{N}]+/gu," ").trim();
+const wiki=(host,q,left=2)=>{const p=new URLSearchParams({action:"query",format:"json",formatversion:"2",...q}),o={referrerPolicy:"no-referrer",signal:AbortSignal.timeout(12000)};
+ return(/boobpedia/.test(host)?fetch(`https://${host}/wiki/api.php?origin=*&${p}`,o):fetch(`https://${host}/w/api.php?origin=*`,{...o,method:"POST",body:p})).then(r=>{if(!r.ok)throw Error("lookup");return r.json()}).catch(e=>{if(!left)throw e;return new Promise(z=>setTimeout(z,left===2?1200:3500)).then(()=>wiki(host,q,left-1))});};
+async function performers(){const r=await fetch("https://query.wikidata.org/sparql",{method:"POST",referrerPolicy:"no-referrer",headers:{Accept:"text/csv"},signal:AbortSignal.timeout(60000),body:new URLSearchParams({query:`SELECT ?item ?l ?m ?img ?g WHERE { ?item wdt:P106 wd:Q488111. { ?item rdfs:label ?l. FILTER(LANG(?l) IN ("en","mul")) BIND(1 AS ?m) } UNION { ?item skos:altLabel ?l. FILTER(LANG(?l) IN ("en","mul")) } OPTIONAL { ?item wdt:P18 ?img } OPTIONAL { ?item wdt:P21 ?g } }`})});
+ if(!r.ok)throw Error("lookup");const by=new Map(),names=new Map();
+ for(const line of (await r.text()).split(/\r?\n/).slice(1)){const c=[...line.matchAll(/("(?:[^"]|"")*"|[^,]*)(?:,|$)/g)].map(x=>x[1].replace(/^"|"$/g,"").replace(/""/g,'"'));if(c.length<5)continue;
+  const[id,l,m,img,g]=c;let o=by.get(id);if(!o)by.set(id,o={name:"",img:"",f:false});if(m&&!o.name)o.name=l;if(!o.name)o.alt=l;if(img&&!o.img)o.img="File:"+decodeURIComponent(img.split("FilePath/")[1]);if(/\/(Q6581072|Q1052281)$/.test(g))o.f=true;
+  const k=norm(l),n=k.split(" ").length;if(n>1&&n<5&&k.length>6){const old=names.get(k);if(!old||(!old.img&&o.img))names.set(k,o)}}
+ if(!names.size)throw Error("lookup");return names}
+const words=u=>{try{return norm(decodeURIComponent(u.replace(/^https?:\/\/[^\/]+/,"").replace(/\+/g," ")))}catch{return norm(u)}};
+function match(hits,names){const got=new Map();
+ for(const[u,t,title]of hits){const here=new Map();
+  for(const text of[norm(title),words(u)]){const w=text.split(" ");for(let i=0;i<w.length-1;i++)for(let n=2;n<5&&i+n<=w.length;n++){const k=w.slice(i,i+n).join(" "),o=names.get(k);if(o)here.set(o,k)}}
+  for(const[o,k]of here){let g=got.get(o);if(!g)got.set(o,g={n:0,vids:new Map(),pages:new Map(),days:new Set(),as:new Set()});g.n++;g.days.add(day(t));g.as.add(k);inc(video(u)?g.vids:g.pages,video(u)||u)}}
+ return[...got].map(([o,g])=>({name:o.name||o.alt,img:o.img,f:o.f,n:g.n,videos:g.vids.size,days:g.days.size,as:[...g.as],url:most(g.vids.size?g.vids:g.pages,1)[0][0]})).sort((a,b)=>b.n-a.n||b.days-a.days).slice(0,40)}
+const loads=u=>new Promise(z=>{const i=new Image(),t=setTimeout(()=>z(false),10000);i.referrerPolicy="no-referrer";i.onload=()=>{clearTimeout(t);z(i.naturalWidth>40)};i.onerror=()=>{clearTimeout(t);z(false)};i.src=u});
+async function morePics(faces){const file=new Map(faces.map(f=>[f,f.img]));for(const f of faces)f.img="";
+ const none=()=>faces.filter(f=>!f.img),T=x=>x.replace(/_/g," "),todo=[...faces];
+ /* 1. Babepedia: the picture address follows from the name. */
+ await Promise.all([1,2,3,4,5,6].map(async()=>{let f;while(f=todo.shift())for(const n of new Set([f.name,...f.as.map(a=>a.replace(/(^| )\p{L}/gu,c=>c.toUpperCase()))])){const u="https://www.babepedia.com/pics/"+encodeURIComponent(n)+".jpg";if(await loads(u)){f.img=u;f.more=[];if(faces.indexOf(f)<30)for(const k of[2,3,4]){const v="https://www.babepedia.com/pics/"+encodeURIComponent(n+k)+".jpg";if(!await loads(v))break;f.more.push(v)}break}}}));
+ const direct=async(host,want)=>{if(!want.size)return;const j=await wiki(host,{prop:"imageinfo",iiprop:"url",iiurlwidth:"250",titles:[...new Set(want.values())].join("|")}),at=new Map();for(const p of j.query.pages||[])if(p.imageinfo)at.set(T(p.title),p.imageinfo[0].thumburl);for(const[f,t]of want)f.img=at.get(T(t))||""};
+ /* 2. Boobpedia: the first picture in the performer's own article. */
+ try{const q=none();if(q.length){const j=await wiki("www.boobpedia.com",{prop:"revisions",rvprop:"content",redirects:"1",titles:q.map(f=>f.name).join("|")}),re=new Map((j.query.redirects||[]).map(x=>[norm(x.to),norm(x.from)])),want=new Map();
+  for(const p of j.query.pages||[]){const v=(p.revisions||[])[0]||{},m=/(?:photo|image)\s*=\s*(?:\[\[)?(?:File:|Image:)?\s*([^|=\n\[\]{}]+\.(?:jpe?g|png|webp))/i.exec(v.content||((v.slots||{}).main||{}).content||""),f=q.find(f=>[norm(p.title),re.get(norm(p.title))].includes(norm(f.name)));if(m&&f)want.set(f,"File:"+m[1].trim()[0].toUpperCase()+m[1].trim().slice(1))}
+  await direct("www.boobpedia.com",want)}}catch{}
+ /* 3. Wikidata gives file names; Commons turns them into direct addresses, because its redirect links get blocked in browsers. */
+ try{await direct("commons.wikimedia.org",new Map(none().filter(f=>file.get(f)).map(f=>[f,file.get(f)])))}catch{}
+ /* 4. Wikipedia */
+ try{const q=none();if(!q.length)return;const j=await wiki("en.wikipedia.org",{prop:"pageimages|description",piprop:"thumbnail",pithumbsize:"250",pilimit:"50",redirects:"1",titles:q.map(f=>f.name).join("|")}),re=new Map((j.query.redirects||[]).map(x=>[norm(x.to),norm(x.from)]));
+  for(const p of j.query.pages||[])if(p.thumbnail&&/porn|adult (film|model|video|entertain|content|perform|act)|erotic/i.test(p.description||"")){const f=q.find(f=>[norm(p.title),re.get(norm(p.title))].includes(norm(f.name)));if(f)f.img=p.thumbnail.source}}catch{}}
+async function gifPic(name,key){const r=await fetch("https://api.giphy.com/v1/gifs/search?"+new URLSearchParams({api_key:key,q:name,limit:"15",rating:"r"}),{referrerPolicy:"no-referrer",signal:AbortSignal.timeout(8000)});
+ if(!r.ok)throw Error(r.status===401||r.status===403?"key":"giphy");
+ const g=((await r.json()).data||[]).find(x=>(" "+norm(x.title||"")+" ").includes(" "+norm(name)+" ")&&x.images&&x.images.fixed_height);
+ return g?{gif:g.images.fixed_height.url,still:(g.images.fixed_height_still||{}).url||""}:null}
+/* GIFs replace the photo of the performers you watched most. Needs the person's own Giphy key. */
+async function addGifs(faces,msg){const key=$l("#gkey").value.trim();let bad="";if(!key)return"";
+ const q=faces.filter(f=>f.gif===undefined).slice(0,40);if(q.length)msg.textContent="Looking for GIFs on Giphy…";
+ await Promise.all([1,2,3,4].map(async()=>{let f;while(!bad&&(f=q.shift()))try{Object.assign(f,await gifPic(f.name,key)||{gif:""})}catch(e){bad=e.message==="key"?"Giphy didn't accept that key, so there are no GIFs.":"Giphy couldn't be reached or the hourly limit was used up, so some GIFs are missing."}}));
+ return bad}
+async function findFaces(hits,msg){msg.textContent="Getting the public list of performers. This takes about 10 seconds…";
+ const faces=match(hits,await performers());msg.textContent="Looking for photos…";await morePics(faces);
+ const bad=await addGifs(faces,msg);
+ return Object.assign(faces,{bad})}
+
+const KEY="closed-tabs-wrapped";let ready=null;
+/* A finished Wrapped can be placed here, so the page plays without choosing a file. Photos are still looked up when it plays. */
+const BAKED=null;
+/* GIFs saved inside this file by the "Save page with my GIFs" button. */
+const OWNED=null;
+const OWN=new Map(),ownDb=()=>new Promise((z,no)=>{const q=indexedDB.open("closed-tabs-gifs",1);q.onupgradeneeded=()=>q.result.createObjectStore("g");q.onsuccess=()=>z(q.result);q.onerror=()=>no(q.error)});
+const ownStore=async(how,k,v)=>{try{const d=await ownDb(),t=d.transaction("g","readwrite"),g=t.objectStore("g");how==="put"?g.put(v,k):how==="clear"?g.clear():g.delete(k);await new Promise((z,no)=>{t.oncomplete=z;t.onerror=t.onabort=()=>no(t.error)});return true}catch{return false}};
+const ownLoad=async()=>{try{const d=await ownDb(),g=d.transaction("g").objectStore("g"),q=g.openCursor();await new Promise((z,no)=>{q.onsuccess=()=>{const c=q.result;if(!c)return z();if(!OWN.has(c.key))OWN.set(c.key,ownItem(c.value));c.continue()};q.onerror=no})}catch{}
+ for(const k in OWNED||{})if(!OWN.has(k))try{const v=OWNED[k];if(!/^data:/.test(v.data)){OWN.set(k,ownItem(v));continue}const b=atob(v.data.split(",")[1]),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);OWN.set(k,ownItem({type:v.type,data:new Blob([a],{type:v.type})}))}catch{}
+ for(const[k,v]of OWN)if(v.type==="none")OWN.delete(k)};
+const ownItem=v=>typeof v.data==="string"?{type:v.type,url:v.data}:{type:v.type,url:URL.createObjectURL(v.data),blob:v.data};
+const asText=b=>new Promise((z,no)=>{const f=new FileReader();f.onload=()=>z(f.result);f.onerror=no;f.readAsDataURL(b)});
+/* Makes a copy of this page with the summary and the added GIFs inside it. The Giphy key is left out. */
+async function savePage(D){const keep={};let links=0;
+ for(const[k,v]of OWN){let b=v.blob;if(!b)try{const q=await fetch(v.url,{referrerPolicy:"no-referrer"});if(q.ok)b=await q.blob()}catch{}
+  if(b&&/^(image|video)\//.test(b.type||v.type))keep[k]={type:b.type||v.type,data:await asText(b)};else{keep[k]={type:v.type,data:v.url};links++}}
+ const js=x=>JSON.stringify(x).replace(/</g,"\\u003c").replace(/\u2028|\u2029/g," "),d={...D,at:Date.now()};delete d.gkey;
+ const page=SRC.replace(/^const BAKED=.*$/m,()=>"const BAKED="+js(d)+";").replace(/^const OWNED=.*$/m,()=>"const OWNED="+js(keep)+";");
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([page],{type:"text/html"}));a.download="Porn addiction wrapped with my GIFs.html";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);return links}
+async function begin(D){await Promise.race([ownLoad(),new Promise(z=>setTimeout(z,2500))]);run(D)}
+$l("#file").onchange=async e=>{const m=$l("#msg"),R={rows:[],marks:[]};m.textContent="Reading your history…";
+ try{for(const f of e.target.files){const b=await f.arrayBuffer(),zip=new Uint8Array(b,0,2);if(zip[0]===80&&zip[1]===75)for(const[n,t]of await unzip(b))take(n,t,R);else take(f.name,new TextDecoder().decode(b),R)}
+  if(!R.rows.length)throw Error("No browsing history found in that file. Check that History was included in the export.");
+  const D=summarise(R);if(!D)throw Error("The history was read, but it has no visits to sites on the adult list.");let missed="";try{localStorage.setItem(GKEY,$l("#gkey").value.trim())}catch{}
+  if($l("#lookup").checked)try{D.faces=await findFaces(R.hits,m);missed=D.faces.bad||(D.faces.length?"":"No known performers were found in your history, so there are no photos.")}catch{missed="Wikidata couldn't be reached, so there are no photos. Check your connection."}
+  D.v=6;D.at=Date.now();ready=D;try{localStorage.setItem(KEY,JSON.stringify(D))}catch{}
+  if(missed){menu();m.textContent=missed+" Press Play my Wrapped to go on anyway, or choose the file again to retry."}else{m.textContent="";begin(D)}}catch(x){m.textContent=x.message||"That file couldn't be read."}e.target.value=""};
+/* After the first time, the finished summary stays in this browser, so the file isn't needed again. */
+const saved=()=>{try{return JSON.parse(localStorage.getItem(KEY))}catch{return null}},kept=()=>{if(ready)return ready;const D=saved();return BAKED&&!(D&&D.v>=6&&D.at>BAKED.at)?BAKED:D};
+const menu=()=>{const k=!!kept();$l("#mine").hidden=!k;$l("#forget").hidden=!saved();$l("#pickL").classList.toggle("alt",k);$l("#pickL").firstChild.data=k?"Update with a new file":"Choose history file"};
+$l("#mine").onclick=async()=>{const D=kept();const m=$l("#msg"),key=$l("#gkey").value.trim(),tick=$l("#lookup").checked&&(D.v||0)>=6&&D.faces;
+ if(tick&&(D.bare||(key&&D.gkey!==key))){$l("#mine").disabled=true;let bad="";
+  if(D.bare){m.textContent="Getting the photos. This takes a few seconds…";try{await morePics(D.faces)}catch{}if(D.faces.some(f=>f.img))delete D.bare}
+  try{localStorage.setItem(GKEY,key)}catch{}
+  if(key){bad=await addGifs(D.faces,m);if(!/^Giphy (didn't|couldn't)/.test(bad))D.gkey=key}
+  D.at=Date.now();ready=D;try{localStorage.setItem(KEY,JSON.stringify(D))}catch{}
+  $l("#mine").disabled=false;m.textContent="";if(bad&&!D.told){D.told=true;m.textContent=bad+" Press Play my Wrapped to go on with photos.";return}delete D.told;begin(D);return}if(!ready&&$l("#lookup").checked&&(D.v||0)<6){$l("#msg").textContent="Your saved Wrapped was made with an older version of this page. Choose your history file again to get the new photos, or untick the box to play without them.";return}begin(D)};$l("#forget").onclick=()=>{ready=null;OWN.clear();ownStore("clear");try{localStorage.removeItem(KEY);for(const k of["closed-tabs-faces","closed-tabs-faces-2","closed-tabs-faces-3",GKEY])localStorage.removeItem(k);$l("#gkey").value=""}catch{}menu();$l("#msg").textContent=BAKED?"Cleared from this browser. This file itself still contains your Wrapped, so delete the file to remove it completely.":"Forgotten. Nothing is saved on this device now."};menu();
+$l("#lookup").onchange=e=>$l("#gbox").hidden=!e.target.checked;try{$l("#gkey").value=localStorage.getItem(GKEY)||""}catch{}
+$l("#demoB").onclick=()=>{const R={rows:[],marks:[]},now=Date.now()/1000,N=["xxx-one.example","xxx-two.example","xxx-three.example"];
+ for(let d=1;d<330;d++)if(Math.random()<.4){let t=now-d*86400-(now%86400)+[20,21,22,22,23,12][Math.random()*6|0]*3600;for(let i=0;i<2+Math.random()*7;i++){const v=1+(Math.random()**3*40|0);R.rows.push([`https://${N[v%3]}/video/sample-${v}`,t,`Sample Star ${"ABCDE"[v%5]} in sample video ${v}`,1]);t+=60+Math.random()*700}}
+ for(let i=0;i<48;i++)R.marks.push("https://xxx-one.example/video/sample-"+i%41);const D=summarise(R);D.demo=true;D.faces=[..."ABCDE"].map((c,i)=>{const h=R.hits.filter(x=>x[2].startsWith("Sample Star "+c+" "));return h.length&&{name:"Sample Star "+c,n:h.length,f:true,videos:new Set(h.map(x=>x[0])).size,days:new Set(h.map(x=>day(x[1]))).size,url:h[0][0],img:i===4?"":"data:image/svg+xml,"+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="${["#ff6b4a","#ffc53d","#7fd1b9","#9db4ff","#ff9c7a"][i]}"/><circle cx="50" cy="40" r="18" fill="#1b1036"/><path d="M14 100a36 36 0 0 1 72 0Z" fill="#1b1036"/></svg>`)}}).filter(Boolean).sort((a,b)=>b.n-a.n);D.sites.forEach((x,i)=>x[0]="sample-site-"+(i+1));begin(D)};
+/* The how-to: a small animated film. Each scene is a phone screen, the taps on it and a caption. The picture depends only on the scene and the time, so pausing and stepping always work. */
+(()=>{const box=$l("#how"),scr=box.querySelector(".phS"),capn=box.querySelector(".hCap"),bar=box.querySelector(".hBar");
+const sv=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="#2a1036" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const gear=sv('<circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M5 5l2.8 2.8M16.2 16.2 19 19M19 5l-2.8 2.8M7.8 16.2 5 19"/>'),comp=sv('<circle cx="12" cy="12" r="10"/><path d="m16 8-2.6 5.4L8 16l2.6-5.4z"/>'),grid=sv('<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/>'),globe=sv('<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2c6 6 6 14 0 20M12 2c-6 6-6 14 0 20"/>'),mail=sv('<path d="M3 5h18v14H3zM3 6l9 7 9-7"/>'),fold=sv('<path d="M3 6h7l2 3h9v10H3z"/>');
+const rw=(t,i="",x="",c="",k="")=>`<div class="rw ${c}"${k?` data-k="${k}"`:""}>${i!==null?`<u>${i}</u>`:""}<span>${t}</span>${x||"<s>›</s>"}</div>`,tg=(on)=>`<b class="tg${on?" on":""}"></b>`,bx=(on)=>`<b class="bx${on?" on":""}"></b>`,fill=(n,a)=>[...Array(n)].map((_,i)=>rw(a[i%a.length])).join("");
+/* iPhone screens with the same words, order and colours as iOS. The small icons are simplified drawings. */
+const w=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`,bl=d=>w(d).replace("#fff","#0a7aff"),gy=d=>w(d).replace("#fff","#9a9aa0"),dkk=d=>w(d).replace("#fff","#111");
+const I={plane:"M3 13l18-9-6 17-3-7z",wifi:"M3 9c5-5 13-5 18 0M7 13c3-3 7-3 10 0M12 18h.01",bt:"M7 7l10 10-5 4V3l5 4L7 17",cell:"M5 19v-3M10 19v-7M15 19V9M20 19V5",bat:"M3 8h15v8H3zM21 11v2",gear:"M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.2 2.2M16.2 16.2l2.2 2.2M18.4 5.6l-2.2 2.2M7.8 16.2l-2.2 2.2",man:"M12 4h.01M5 9h14M12 9v5M12 14l-3 6M12 14l3 6",cam:"M3 8h4l2-3h6l2 3h4v11H3zM12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7",sw:"M4 8h16M4 16h16M8 6v4M16 14v4",sun:"M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M12 2v2M12 20v2M2 12h2M20 12h2",grid:"M5 5h4v4H5zM15 5h4v4h-4zM5 15h4v4H5zM15 15h4v4h-4z",find:"M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13M15.5 15.5 21 21",wave:"M4 12h1M8 8v8M12 5v14M16 8v8M20 12h-1",clock:"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 7v5l3 2",flower:"M12 9V4M12 20v-5M9 12H4M20 12h-5",bell:"M6 17V11a6 6 0 0 1 12 0v6zM10 20h4",snd:"M4 9v6h4l5 4V5L8 9zM17 9c1.500 2 1.500 4 0 6",moon:"M19 14A8 8 0 1 1 10 5a7 7 0 0 0 9 9z",hour:"M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9",face:"M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M9 9v1M15 9v1M9 15c2 1.600 4 1.600 6 0",sos:"M4 12h16M12 4v16",hand:"M7 12V6M11 11V4M15 11V5M19 13V8M7 12c-3-1-3 1 0 5 2 3 10 4 12-4",game:"M7 8h10l3 9-4-2H8l-4 2z",cloud:"M7 18a4 4 0 0 1 0-8 5 5 0 0 1 10 0 4 4 0 0 1 0 8z",card:"M3 6h18v12H3zM3 10h18",comp:"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M15.500 8.500l-2 5-5 2 2-5z",book:"M12 6c-3-2-6-2-9-1v13c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zM12 6v13",pz:"M4 8h5a2 2 0 1 1 4 0h5v4a2 2 0 1 1 0 4v4H4z",key:"M8 9a4 4 0 1 0 0 6M9 12h12M17 12v4M21 12v3",mail:"M3 5h18v14H3zM3 7l9 6 9-6",note:"M5 3h14v18H5zM8 8h8M8 12h8",map:"M12 21s7-6 7-11a7 7 0 0 0-14 0c0 5 7 11 7 11zM12 8a2 2 0 1 0 0 4 2 2 0 0 0 0-4",fold:"M3 6h7l2 3h9v10H3z",tel:"M6 3l4 5-2 2c1 3 3 5 6 6l2-2 5 4c-1 3-3 3-5 3C9 20 4 14 3 8c0-3 1-4 3-5z",msg:"M12 4c5 0 9 3 9 7s-4 7-9 7l-5 3 1-4c-3-1-5-3-5-6 0-4 4-7 9-7z",mus:"M9 18V5l11-2v13M9 18a3 2 0 1 1-6 0 3 2 0 0 1 6 0M20 16a3 2 0 1 1-6 0 3 2 0 0 1 6 0",line:"M3 16l5-6 4 4 4-8 5 7",two:"M8 4l8 8-8 8M4 12h10",bag:"M5 8h14l-1 13H6zM9 8a3 3 0 0 1 6 0"};
+const g=k=>`<path d="${I[k]}"/>`,chev='<s><svg viewBox="0 0 8 13" fill="none" stroke="#bfbfc4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1.500 1.500l5 5-5 5"/></svg></s>';
+const sb=c=>`<div class="sb" style="color:${c||"#000"}"><span>9:41</span><svg viewBox="0 0 66 13" fill="currentColor"><path d="M0 9h3v4H0zM5 6h3v7H5zM10 3h3v10h-3zM15 0h3v13h-3z"/><path d="M24 4.500c5-5 12-5 17 0l-2 2c-4-3.500-9-3.500-13 0zM28.500 9c2.500-2.300 5.500-2.300 8 0l-4 4z"/><rect x="46" y="1" width="17" height="11" rx="3.500"/><path d="M64 5h1.500v3H64z"/></svg></div>`;
+const nv=(t,b)=>`<div class="nv">${b?'<i><svg viewBox="0 0 10 16" fill="none" stroke="#000" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 2 8l6 6"/></svg></i>':""}${t}</div>`;
+const ir=(t,k,col,key)=>`<div class="ir im"${key?` data-k="${key}"`:""}><u style="background:${col}">${w(g(k))}</u><span>${t}</span>${chev}</div>`,gr=(...x)=>`<div class="gr">${x.join("")}</div>`,pr=(t,x="",c="",key="")=>`<div class="ir ${c}"${key?` data-k="${key}"`:""}><span>${t}</span>${x}</div>`;
+const hi=(t,k,col,key)=>`<span${key?` data-k="${key}"`:""}><u style="background:${col}">${w(g(k))}</u>${t}</span>`,B="#0a7aff",G="#34c759",Y="#8e8e93",O="#ff9500",Rr="#ff3b30",V="#5856d6",K="#1c1c1e";
+const ex=(t,k,n,on,key)=>`<div class="ex${n?"":" of"}"${key?` data-k="${key}"`:""}><b class="ck${on?" on":""}"></b>${(n?bl:gy)(g(k))}<span>${t}</span><em>${n||"0"}</em></div>`;
+const sheet=(cc,pw,ka,kb,save)=>`<div class="pg io bk">${sb()}<div class="sh"><span class="cn">Cancel</span><h4>Export<br>Browsing Data</h4>${[78,64,30].map(x=>`<i class="gl" style="width:${x}%"></i>`).join("")}<div style="height:calc(12*var(--u))"></div>${ex("Bookmarks","book","33",1)}${ex("History","clock","512",1)}${ex("Extensions","pz","",0)}${ex("Credit Cards","card","1",cc,ka)}${ex("Passwords","key","73",pw,kb)}<span class="bb"${save?' data-k="a"':""}>Save to Downloads</span></div></div>`;
+const app=`<div class="pg dk"><h3>Porn addiction wrapped</h3><span class="bt" data-k="a">Choose history file</span></div>`;
+const pick={c:"Come back to this page",p:"Tap Choose history file. If a small menu pops up, tap Choose File.",h:app,a:["a"],d:4.8},
+ zip=n=>({c:"Tap the zip, then Open",p:"It's in Downloads. The page reads it on your phone and never uploads it.",h:`<div class="pg io bk">${sb()}<div class="sh"><span class="cn">Cancel</span><div style="text-align:center;font-weight:600;padding-top:calc(24*var(--u));margin-bottom:calc(26*var(--u))">Downloads</div><span class="op" data-k="b">Open</span><div class="sr">Search</div><div class="fi" data-k="a"><u>zip</u>${n}</div><div class="tb"><span>Recents</span><span>Shared</span><span style="color:#0a7aff">Browse</span></div></div></div>`,a:["a","b"],t:3,d:6}),
+ end={c:"That's it, press play",p:"Afterwards, delete the zip in the Files app. Anyone who can open it can read your history.",h:`<div class="pg dk"><h3 style="margin-top:20cqw">Your Wrapped</h3><div class="eq">${"<i></i>".repeat(7)}</div></div>`,a:[],d:6};
+const today=new Date().toISOString().slice(0,10);
+const FILM={safari:[
+ {c:"Open Settings",p:"The gray icon with the gear. You need iOS 18.2 or newer.",h:`<div class="pg io hm">${sb("#fff")}<div class="hg">${hi("Calendar","note",Rr)}${hi("Photos","flower",O)}${hi("Camera","cam",Y)}${hi("Mail","mail",B)}${hi("Clock","clock",K)}${hi("Maps","map",G)}${hi("Weather","cloud","#3aa0e8")}${hi("Notes","note","#e0a800")}${hi("Files","fold",B)}${hi("Stocks","line",K)}${hi("App Store","bag",B)}${hi("Settings","gear",Y,"a")}</div><div class="dck">${[["tel",G],["comp",B],["msg",G],["mus",Rr]].map(x=>`<u style="background:${x[1]}">${w(g(x[0]))}</u>`).join("")}</div></div>`,a:["a"],d:4.6},
+ {c:"Scroll all the way down, tap Apps",p:"It's the last group in Settings.",h:`<div class="pg io">${sb()}${nv("Settings")}<div class="ls">${gr(ir("Wi-Fi","wifi",B),ir("Bluetooth","bt",B),ir("Cellular","cell",G),ir("Battery","bat",G))}${gr(ir("General","gear",Y),ir("Accessibility","man",B),ir("Camera","cam",Y),ir("Control Center","sw",Y),ir("Display & Brightness","sun",B),ir("Home Screen & App Library","grid",B),ir("Search","find",Y),ir("Siri","wave",K),ir("StandBy","clock",K),ir("Wallpaper","flower","#32ade6"))}${gr(ir("Notifications","bell",Rr),ir("Sounds & Haptics","snd","#ff2d55"),ir("Focus","moon",V),ir("Screen Time","hour",V))}${gr(ir("Face ID & Passcode","face",G),ir("Emergency SOS","sos",Rr),ir("Privacy & Security","hand",B))}${gr(ir("Game Center","game","#ff7a59"),ir("iCloud","cloud","#3aa0e8"),ir("Wallet & Apple Pay","card",K))}${gr(ir("Apps","grid",V,"a"))}</div></div>`,a:["a"],s:1,d:6},
+ {c:"Scroll to the S, tap Safari",p:"The apps are in alphabetical order.",h:`<div class="pg io">${sb()}${nv("Apps",1)}<div class="ix">${[..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"].join("<br>")}</div><div class="ls"><div class="sr">Search</div><div class="hd">A</div>${gr(ir("App Store","bag",B))}<div class="hd">C</div>${gr(ir("Calendar","note",Rr),ir("Camera","cam",Y),ir("Clock","clock",K))}<div class="hd">F</div>${gr(ir("Files","fold",B))}<div class="hd">M</div>${gr(ir("Mail","mail",B),ir("Maps","map",G),ir("Messages","msg",G))}<div class="hd">P</div>${gr(ir("Photos","flower",O))}<div class="hd">S</div>${gr(ir("Safari","comp",B,"a"),ir("Shortcuts","two",V),ir("Stocks","line",K))}</div></div>`,a:["a"],s:1,d:5.6},
+ {c:"Scroll down, tap Export",p:"It's in blue, under History and Website Data.",h:`<div class="pg io">${sb()}${nv("Safari",1)}<div class="ls"><div class="hd">Search</div>${gr(pr("Search Engine",chev),pr("Search Engine Suggestions",tg(1)),pr("Safari Suggestions",tg(1)))}<div class="hd">General</div>${gr(pr("AutoFill",chev),pr("Favorites",chev),pr("Block Pop-ups",tg(1)),pr("Extensions",chev),pr("Downloads",chev))}<div class="hd">Privacy & Security</div>${gr(pr("Fraudulent Website Warning",tg(1)),pr("Not Secure Connection Warning",tg(0)),pr("Highlights",tg(0)))}<div class="hd">History and Website Data</div>${gr(pr("Import","","bl"),pr("Export","","bl","a"),pr("Clear History and Website Data","","bl"))}</div></div>`,a:["a"],s:1,d:6},
+ {c:"Untick Credit Cards and Passwords",p:"Leave History ticked. That's the only one you need.",h:sheet(1,1,"a","b"),a:["a","b"],t:1,d:6.4},
+ {c:"Tap Save to Downloads",p:"The blue button at the bottom.",h:sheet(0,0,"","",1),a:["a"],d:4.4},
+ {c:"Confirm with Face ID",p:"Or type your passcode, if your iPhone asks for it.",h:sheet(0,0).replace('</div></div>','</div></div>').replace('<div class="sh">',`<div class="dim"></div><div class="fc">${dkk(g("face"))}<span>Face ID</span></div><div class="sh">`),a:[],d:3.6},
+ {c:"Tap Done",p:"Your history is now a zip file in Downloads.",h:`<div class="pg io bk">${sb()}<div class="sh"><h4 style="margin-top:calc(90*var(--u))">Export<br>Successful</h4>${[80,86,70,44].map(x=>`<i class="gl" style="width:${x}%"></i>`).join("")}<div style="text-align:center;color:#0a7aff;margin-top:calc(26*var(--u));font-size:calc(15*var(--u))">Show “Safari Export….zip” in Files</div><span class="bb" data-k="a">Done</span></div></div>`,a:["a"],d:4.4},
+ pick,zip("Safari Export "+today+".zip"),end],
+chrome:[
+ {c:"Go to takeout.google.com",p:"Sign in with the Google account you use in Chrome. Only history synced to that account is included.",h:`<div class="pg web"><div class="url" data-k="a">takeout.google.com</div><h3>Google Takeout</h3>${rw("Your data",globe,"","one")}</div>`,a:["a"],d:5.6},
+ {c:"Tap Deselect all",p:"Otherwise you download everything Google has.",h:`<div class="pg web"><h3>Select data to include</h3><div class="lk" data-k="a">Deselect all</div>${["Calendar","Contacts","Drive","Fit","Mail","Maps"].map((t,i)=>rw(t,null,bx(1),i===5?"end":"")).join("")}</div>`,a:["a"],t:2,d:4.8},
+ {c:"Tick only Chrome",p:"It's near the top of the list.",h:`<div class="pg web"><h3>Select data to include</h3>${rw("Calendar",null,bx(0))}${rw("Chrome",globe,bx(0),"","a")}${rw("Contacts",null,bx(0))}${rw("Drive",null,bx(0))}${rw("Mail",null,bx(0),"end")}</div>`,a:["a"],t:1,d:4.8},
+ {c:"Scroll down, tap Next step",p:"The button is at the very bottom.",h:`<div class="pg web"><div class="ls" style="--sc:-76cqw"><h3>Select data to include</h3>${["Maps","Meet","News","Pay","Photos","Play","Search","Shopping","Tasks","YouTube"].map((t,i)=>rw(t,null,bx(0),i===9?"end":"")).join("")}<span class="bt" data-k="a">Next step</span></div></div>`,a:["a"],s:1,d:5.4},
+ {c:"Tap Create export",p:"You can leave the other options as they are.",h:`<div class="pg web"><h3>Export</h3>${rw("Send link by email",mail," ")}${rw("Export once",null," ")}${rw("File type: .zip",null," ","end")}<span class="bt" data-k="a">Create export</span></div>`,a:["a"],d:4.6},
+ {c:"Wait for Google's email",p:"It can take minutes, sometimes longer. Open it and download the zip.",h:`<div class="pg web"><h3>Inbox</h3>${rw("Your Google data is ready",mail,"","one")}<span class="bt" data-k="a">Download</span></div>`,a:["a"],d:5.6},
+ pick,zip("takeout.zip"),end]};
+let which="safari",n=0,t=0,run=false,last=0,calm=matchMedia("(prefers-reduced-motion:reduce)").matches,sig="";
+const film=()=>FILM[which];
+function put(i){n=Math.max(0,Math.min(film().length-1,i));t=0;sig="";const s=film()[n];scr.innerHTML=s.h+'<div class="fg"></div>';if(s.s){const l=scr.querySelector('.ls'),e=scr.querySelector('[data-k]');l.style.setProperty('--sc',Math.min(0,scr.clientHeight*.62-(e.getBoundingClientRect().top-l.getBoundingClientRect().top+e.offsetHeight/2))+'px')}if(!s.a.length)scr.querySelector(".fg").remove();
+ capn.innerHTML=`<small>Step ${n+1} of ${film().length}</small><h2>${s.c}</h2><p>${s.p}</p>`;if(calm)t=s.d-.3;draw()}
+/* Taps are spread over the scene: move there, press, let go. */
+function draw(){const s=film()[n],base=s.s?2:.9,gap=s.a.length>1?1.7:0,ls=scr.querySelector(".ls"),fg=scr.querySelector(".fg");let hits=0,to=null,down=false;
+ s.a.forEach((k,i)=>{const a=base+i*gap;if(t>=a)to=k;if(t>=a+.75){hits=i+1;down=t<a+1.05}});
+ const now=[s.s&&t>.7,to,hits,down].join();if(now!==sig){sig=now;if(ls)ls.classList.toggle("sc",t>.7);
+  s.a.forEach((k,i)=>{const e=scr.querySelector(`[data-k="${k}"]`);e.classList.toggle("hit",hits===i+1&&down);if(s.t===1){const b=e.querySelector(".tg,.bx,.ck");b.classList.toggle("on",b.matches(".tg,.ck")?hits<=i:hits>i)}});
+  if(s.t===3){scr.querySelector(".fi").classList.toggle("pk",hits>0);scr.querySelector(".op").classList.toggle("on",hits>0)}
+  if(s.t===2)scr.querySelectorAll(".bx").forEach(b=>b.classList.toggle("on",!hits));
+  if(fg&&to){const e=scr.querySelector(`[data-k="${to}"]`),q=e.querySelector(".tg,.bx,.ck")||e,A=q.getBoundingClientRect(),S=scr.getBoundingClientRect();fg.style.left=(A.left+A.width*(q===e&&A.width>S.width*.5?.8:.5)-S.left)+"px";fg.style.top=(A.top+A.height/2-S.top)+"px"}
+  if(fg)fg.classList.toggle("dn",down)}
+ [...bar.children].forEach((b,i)=>b.firstChild.style.width=(i<n?100:i>n?0:Math.min(1,t/s.d)*100)+"%");
+ $l("#hP").textContent=run?"Pause":n===film().length-1&&t>=s.d?"Watch again":"Play"}
+function loop(x){if(!box.open)return;const d=Math.min(.1,(x-last)/1000);last=x;if(run){t+=d;if(t>=film()[n].d){if(n<film().length-1)put(n+1);else{t=film()[n].d;run=false}}draw()}requestAnimationFrame(loop)}
+function pickFilm(w){which=w;box.querySelectorAll("[data-w]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.w===w));bar.innerHTML=film().map(()=>"<i><b></b></i>").join("");put(0)}
+$l("#howB").onclick=()=>{box.showModal();run=!calm;pickFilm(/Android|CriOS/i.test(navigator.userAgent)?"chrome":"safari");last=performance.now();requestAnimationFrame(loop)};
+box.querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>{run=!calm;pickFilm(b.dataset.w)});
+$l("#hX").onclick=()=>box.close();$l("#hB").onclick=()=>put(t>1.5&&!calm?n:n-1);$l("#hN").onclick=()=>put(n+1);
+$l("#hP").onclick=()=>{if(!run&&n===film().length-1&&t>=film()[n].d)put(0);run=!run;draw()};
+box.onkeydown=e=>{if(e.key==="ArrowRight"){e.stopPropagation();put(n+1)}if(e.key==="ArrowLeft"){e.stopPropagation();put(n-1)}};
+$l("#hF").onclick=()=>{box.close();$l("#file").click()};addEventListener("resize",()=>{sig="";if(box.open)draw()})})();
+</script></body></html>
